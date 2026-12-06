@@ -8,16 +8,26 @@ import { useNavigate } from "react-router-dom";
 export const AuthContext = createContext({});
 
 const client = axios.create({
-    // baseURL: "http://localhost:5000/api/v1/users",
-    baseURL: "https://192.168.31.183:5000/api/v1/users",
+    baseURL: "http://localhost:5000/api/v1/users",
+    // baseURL: "https://192.168.31.183:5000/api/v1/users",
 });
 
+// Turns any axios failure into one Error that carries status + field
+const toError = (error, fallback) => {
+  const err = new Error(
+    error.response?.data?.message ||
+      (error.request ? "Can't reach the server. Check your connection." : fallback)
+  );
+  err.status = error.response?.status;
+  err.field = error.response?.data?.field;
+  return err;
+};
 export const AuthProvider = ({ children }) => {
 
     // const authContext = useContext(authContext);
 
     const [userData, setUserData] = useState({});
-
+    // const [fieldErrors, setFieldErrors] = React.useState({});
     const router = useNavigate();
 
     const handleRegister = async (username, email, password) => {
@@ -31,7 +41,7 @@ export const AuthProvider = ({ children }) => {
                 return request.data.message;
             }
         } catch (error) {
-            throw error.response.data.message;
+            throw toError(error, "Registration failed");
         }
     }
 
@@ -46,12 +56,12 @@ export const AuthProvider = ({ children }) => {
                 router("/home");
             }
         } catch (error) {
-            throw error.response.data.message;
+             throw toError(error, "Login failed");
         }
     };
 
     const data = {
-        userData, setUserData, handleRegister, handleLogin
+     userData, setUserData, handleRegister, handleLogin
     }
 
     return (

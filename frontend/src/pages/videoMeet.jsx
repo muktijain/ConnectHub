@@ -1,7 +1,7 @@
 import React, {useState, useRef, useEffect} from 'react'
 import styles from "../styles/videoMeet.module.css";
 import io from "socket.io-client";
-import { Button, IconButton, TextField } from '@mui/material';
+import { Button, IconButton, TextField, Tooltip, Badge } from '@mui/material';
 import VideocamIcon from '@mui/icons-material/Videocam';
 import VideocamOffIcon from '@mui/icons-material/VideocamOff';
 import CallEndIcon  from '@mui/icons-material/CallEnd';
@@ -9,9 +9,10 @@ import MicIcon from '@mui/icons-material/Mic';
 import MicOffIcon from '@mui/icons-material/MicOff';
 import ScreenShareIcon from '@mui/icons-material/ScreenShare';
 import StopScreenShareIcon from '@mui/icons-material/StopScreenShare';
-import { Badge } from '@mui/material';
 import ChatIcon from '@mui/icons-material/Chat';
 import SendIcon from '@mui/icons-material/Send';
+import PeopleIcon from '@mui/icons-material/People';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import { useNavigate } from 'react-router-dom';
 
 const serverUrl = "http://localhost:5000";
@@ -27,6 +28,11 @@ const peerConfigConnecctions = {
         }
     ]
 }
+const ctrl = (off) => ({
+  width: 48, height: 48, color: "#fff",
+  bgcolor: off ? "#E5484D" : "rgba(255,255,255,0.14)",
+  "&:hover": { bgcolor: off ? "#D13A3F" : "rgba(255,255,255,0.24)" }
+});
 
 export default function VideoMeet() {
 
@@ -496,16 +502,27 @@ export default function VideoMeet() {
   return (
     <div>
         {askForUsername === true ? 
-        <div> 
-
-            <h2>Enter into lobby</h2>
-            <TextField id="outlined-basic" label="Username" value={username}  onChange={e => setUsername(e.target.value)} variant="outlined"/>
-            <Button variant="contained" onClick={connect}>Connect</Button>
-
-            <div>
-                <video ref={localVideoRef} autoPlay muted></video>
+        <div className={styles.lobby}>
+            <div className={styles.lobbyPreview}>
+                <video ref={localVideoRef} autoPlay muted playsInline />
+                {!videoAvailable && <div className={styles.previewOff}>Camera is off or blocked</div>}
             </div>
-        </div> :
+
+            <div className={styles.lobbyForm}>
+                <h1>Ready to join?</h1>
+                <p>Check your camera, then enter a name others will see.</p>
+                <TextField
+                label="Your name" fullWidth autoFocus value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && username.trim() && connect()}
+                />
+                <Button variant="contained" size="large" fullWidth
+                disabled={!username.trim()} onClick={connect}
+                sx={{ mt: 2, py: 1.4, borderRadius: 3, textTransform: "none", fontWeight: 600 }}>
+                Join meeting
+                </Button>
+            </div>
+            </div> :
          <div className={styles.meetVideoContainer}>
             {showModal ? <div className={styles.chatRoom}>
                 <div className={styles.chatContainer}>

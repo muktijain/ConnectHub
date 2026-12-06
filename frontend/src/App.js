@@ -2,7 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import './App.css';
 import LandingPage from './pages/LandingPage';
-import Authentication from './pages/Authentication';
+import Authentication from './pages/authentication';
 import VideoMeet from './pages/videoMeet';
 import Home from './pages/Home';
 import { AuthProvider } from './contexts/AuthContext';

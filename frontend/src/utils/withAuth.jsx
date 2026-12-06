@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
-const withAuth = (wrappedComponent) => {
+const withAuth = (WrappedComponent) => {
     const AuthenticatedComponent = (props) => {
         const router = useNavigate();
 
@@ -17,7 +17,7 @@ const withAuth = (wrappedComponent) => {
             }
         }, []);
 
-        return <wrappedComponent {...props} />;
+        return <WrappedComponent {...props} />;
     };
 
     return AuthenticatedComponent;
