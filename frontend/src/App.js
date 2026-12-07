@@ -5,6 +5,7 @@ import LandingPage from './pages/LandingPage';
 import Authentication from './pages/authentication';
 import VideoMeet from './pages/videoMeet';
 import Home from './pages/Home';
+import History from './pages/history';
 import { AuthProvider } from './contexts/AuthContext';
 
 function App() {
@@ -19,6 +20,7 @@ function App() {
           <Route path='/auth' element={<Authentication/>}/>
           <Route path='/home' element={<Home/>}/>
           <Route path='/:url' element={<VideoMeet/>}/>
+          <Route path='/history' element={<History/>}/>
         </Routes>
 
     </AuthProvider>

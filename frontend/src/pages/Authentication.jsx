@@ -211,7 +211,7 @@ setFieldErrors({});
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <Grid container component="main" sx={{ minHeight: "100vh" }}>
-        {/* LEFT */}
+
     {/* LEFT */}
 <Grid
   item xs={false} md={6} lg={7}
@@ -233,12 +233,7 @@ setFieldErrors({});
       display: "flex", flexDirection: "column", justifyContent: "space-between"
     }}
   >
-    <Box
-      component="a" href="/"
-      sx={{ alignSelf: "flex-start", display: "inline-flex", textDecoration: "none" }}
-    >
-      <Logo height={{  md: 52, lg: 56 }} />
-    </Box>
+
 
     <Box sx={{ my: 6 }}>
       <Typography
@@ -267,17 +262,23 @@ setFieldErrors({});
           item xs={12} md={6} lg={5}
           sx={{ display: "flex", alignItems: "center", justifyContent: "center", p: { xs: 3, sm: 5 }, bgcolor: "#F7F9FC" }}
         >
+              
           <Box sx={{
               width: "100%", maxWidth: 440, p: { xs: 0, sm: 4 },
               bgcolor: { sm: "#fff" }, borderRadius: 4,
               border: { sm: "1px solid #E3E9F3" },
               boxShadow: { sm: "0 10px 30px rgba(20,35,60,0.06)" }
             }}>
-            <Box sx={{ display: { xs: "flex", md: "none" }, justifyContent: "center", mb: 4 }}>
+            {/* <Box sx={{ display: { xs: "flex", md: "none" }, justifyContent: "center", mb: 4 }}>
               <Box component="a" href="/" sx={{ display: "inline-flex" }}>
               <Logo height={44} />
               </Box>
-            </Box>
+            </Box> */}
+            <Box sx={{ display: "flex", justifyContent: "center", mb: 3 }}>
+  <Box component="a" href="/" sx={{ display: "inline-flex" }}>
+    <Logo height={56} sx={{ objectPosition: "center" }} />
+  </Box>
+</Box>
 
             <Typography component="h1" sx={{ fontSize: 30, fontWeight: 800, letterSpacing: "-0.02em", color: INK }}>
               {isSignIn ? "Welcome back" : "Create your account"}

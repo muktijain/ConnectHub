@@ -60,8 +60,35 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    const addToUserHistory = async (meetingCode) => {
+        try {
+            let request = await client.post("/add_to_activity", {
+                token: localStorage.getItem("token"),
+                meeting_code: meetingCode,
+            });
+            return request
+        } catch (error) {
+            throw toError(error, "Failed to add to user history");
+        }
+    }
+
+    const getHistoryOfUser = async () => {
+        try {
+            let request = await client.get("/get_all_activity", {
+                params: {
+                    token: localStorage.getItem("token"),
+                },
+            });
+            if(request.status === httpStatus.OK) {
+                return request.data.meetings;
+            }
+        } catch (error) {
+            throw toError(error, "Failed to fetch user history");
+        }
+    };
+
     const data = {
-     userData, setUserData, handleRegister, handleLogin
+     userData, setUserData,addToUserHistory, handleRegister, handleLogin, getHistoryOfUser
     }
 
     return (

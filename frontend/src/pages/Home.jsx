@@ -12,11 +12,15 @@ import {
   faUsers,
   faUserPlus
 } from "@fortawesome/free-solid-svg-icons";
+import { useContext } from 'react';
+import { AuthContext } from '../contexts/AuthContext';
 function Home() {
 
     let navigate = useNavigate();
+    const {addToUserHistory} = useContext(AuthContext);
     const [meetingCode, setMeetingCode] = useState("");
     let handleJoinVideoCall = async() => {
+        await addToUserHistory(meetingCode);
         navigate(`/${meetingCode}`);
     }
 
@@ -26,6 +30,11 @@ function Home() {
 
         <div className="home">
             <div className="home-content">
+            {/* <img
+                src="../../connectHub.png"
+                alt="ConnectHub"
+                className="home-logo"
+            /> */}
 
             <div className="home-badge">
                 <FontAwesomeIcon icon={faCircle} className="status-dot" />
