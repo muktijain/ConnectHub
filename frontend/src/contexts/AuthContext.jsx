@@ -2,14 +2,13 @@ import { createContext, useState, useContext }from "react";
 import  axios from "axios";
 import httpStatus from "http-status-codes";
 import { useNavigate } from "react-router-dom";
-
+import serverUrl from "../environment";
 
 
 export const AuthContext = createContext({});
 
 const client = axios.create({
-    baseURL: "http://localhost:5000/api/v1/users",
-    // baseURL: "https://192.168.31.183:5000/api/v1/users",
+    baseURL: `${serverUrl}/api/v1/users`,
 });
 
 // Turns any axios failure into one Error that carries status + field

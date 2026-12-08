@@ -15,10 +15,11 @@ import PeopleIcon from '@mui/icons-material/People';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import { useNavigate } from 'react-router-dom';
+import serverUrl from "../environment";
 
-const serverUrl = "http://localhost:5000";
-
-// const serverUrl = "https://192.168.31.183:5000";
+// const serverUrl = process.env.NODE_ENV === "production"
+//     ? "https://connecthub.onrender.com"
+//     : "http://localhost:5000";
 
 var connections = {};
 
