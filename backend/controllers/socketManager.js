@@ -1,6 +1,13 @@
 import { Server } from "socket.io";
 
-const connectToSocket = (server) => {
+
+const connections = {};   
+const messages = {};      
+const timeOnline = {}; 
+const cameraStates = {};
+const names = {};
+
+export const connectToSocket = (server) => {
     const io = new Server(server , {
         cors : {
             origin: "*", // Allow requests from any origin (for development purposes)
@@ -11,26 +18,43 @@ const connectToSocket = (server) => {
     });
 
     io.on("connection", (socket) => {
-           // Fired when a client wants to join a video call room identified by `path`.
-        socket.on("join_call", (path) => {
+          
+        console.log("Client connected"); // Fired when a client wants to join a video call room identified by `path`.
+       socket.on("join_call", (path, username) => {
+            names[socket.id] = username || "Guest";
             if(connections[path] === undefined){ 
                 connections[path] = [];
             }
+            
             connections[path].push(socket.id);    //Register this client in the room
             timeOnline [socket.id] = new Date();  //Record join time for later diffing
 
-
+const roomNames = Object.fromEntries(
+    connections[path].map((id) => [id, names[id]])
+);
              // Notify every client in the room that a new user has joined,
             // passing the new client's socket ID and the updated connections list.
             for(let a = 0; a < connections[path].length; a++){ 
-                io.to(connnections[path][a]).emit("user-joined", socket.id, connections[path]);
+                io.to(connections[path][a]).emit("user-joined", socket.id, connections[path], roomNames);
+            }
+            // Create camera status storage for this room
+            if (!cameraStates[path]) {
+                cameraStates[path] = {};
             }
 
+            // Send existing participants' camera statuses to the newly joined user
+            for (const [participantId, isOn] of Object.entries(cameraStates[path])) {
+                if (participantId !== socket.id) {
+                    io.to(socket.id).emit("camera-status", participantId, isOn);
+                }
+            }
             // If this room already has chat history, replay it for the newly joined client.
             if(messages[path] !== undefined){          
                 for (let a=0; a < messages[path].length; ++a){
-                    io.to(socket.id).emit("chat-message", messages[path][a]["data"],
-                    messages[path][a]["sender"], messages[path][a]["socket-id-sender"]
+                    io.to(socket.id).emit("chat-message",
+                        messages[path][a]["sender"],
+                        messages[path][a]["data"],
+                        messages[path][a]["socket-id-sender"]
                     );
                 }
         }
@@ -43,9 +67,33 @@ const connectToSocket = (server) => {
             io.to(toId).emit("signal", socket.id, message);
         })
 
+       socket.on("camera-status", (isOn) => {
+
+    // Find which meeting this participant belongs to
+    const matchingRoom = Object.keys(connections).find(room =>
+        connections[room].includes(socket.id)
+    );
+
+    if (!matchingRoom) return;
+
+    // Save this participant's camera status
+    if (!cameraStates[matchingRoom]) {
+        cameraStates[matchingRoom] = {};
+    }
+
+    cameraStates[matchingRoom][socket.id] = isOn;
+
+    // Send the status only to other participants in this meeting
+    connections[matchingRoom].forEach(participantId => {
+        if (participantId !== socket.id) {
+            io.to(participantId).emit("camera-status", socket.id, isOn);
+        }
+    });
+});
+
         // Receives a chat message from a client, stores it, and broadcasts it
         // to all other clients in the same room.
-        socket.on("chat-message", (sender, data) => {
+        socket.on("chat-message", ( data, sender) => {
              
             const [matchingRoom, found] = Object.entries(connections)   //check which room sender is in and send the message to all clients in that room
             .reduce(([room, isFound], [roomKey, roomValue]) => {
@@ -63,11 +111,11 @@ const connectToSocket = (server) => {
 
 
                 // Persist the message so late-joining clients can receive history
-                messages[matchingRoom].push({'data': data, 'sender': sender, 'socket-id-sender': socket.id}); //store the message in the messages object with the room key and the message data, sender, and socket ID of the sender
-                console.log('message stored in room ' + sender + ': ' + data);
+                messages[matchingRoom].push({'sender': sender,'data': data, 'socket-id-sender': socket.id}); //store the message in the messages object with the room key and the message data, sender, and socket ID of the sender
+                console.log('message stored in room ' + matchingRoom + ': ' + sender + ' sent by : ' + data);
 
                 connections[matchingRoom].forEach(ele => {
-                    io.to(ele).emit("chat-message", data, sender, socket.id) //send the message to all clients in the same room
+                    io.to(ele).emit("chat-message",  sender, data, socket.id) //send the message to all clients in the same room
                 })
                 }
         });
@@ -75,7 +123,7 @@ const connectToSocket = (server) => {
         // Fired automatically when a client's connection drops.
         // Removes the client from its room and notifies remaining peers.
         socket.on("disconnect", () => {
-
+            delete names[socket.id];
             // Calculate how long this client was connected (in milliseconds)
             var diffTime = Math.abs(timeOnline[socket.id] - new Date()); //calculate the time difference between the time the client joined the room and the time the client disconnected
             
@@ -97,20 +145,22 @@ const connectToSocket = (server) => {
                         var index = connections[key].indexOf(socket.id); //find the index of the disconnected client in the room's connections array
 
                         connections[key].splice(index, 1);
+                        // Remove the disconnected participant's camera status
+                        if (cameraStates[key]) {
+                            delete cameraStates[key][socket.id];
+                        }
 
                         // If the room is now empty, clean up both storage objects
                         if(connections[key].length === 0){ 
                             delete connections[key];
                             delete messages[key];
+                            delete cameraStates[key];
                         }
                     }
             }
         }
-    }); //close io.on("connection")
+        });
+        });
 
     return io;
-})
-};
-
-
-export default connectToSocket
+}
