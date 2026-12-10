@@ -59,11 +59,12 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    const addToUserHistory = async (meetingCode) => {
+    const addToUserHistory = async (meetingCode, meetingName) => {
         try {
             let request = await client.post("/add_to_activity", {
                 token: localStorage.getItem("token"),
                 meeting_code: meetingCode,
+                meeting_name: meetingName,
             });
             return request
         } catch (error) {
@@ -85,9 +86,18 @@ export const AuthProvider = ({ children }) => {
             throw toError(error, "Failed to fetch user history");
         }
     };
-
+    const createMeeting = async () => {
+        try {
+            const res = await client.post("/create_meeting", {
+                token: localStorage.getItem("token"),
+            });
+            return res.data.meetingCode;
+        } catch (error) {
+            throw toError(error, "Could not create meeting");
+        }
+    };
     const data = {
-     userData, setUserData,addToUserHistory, handleRegister, handleLogin, getHistoryOfUser
+     userData, setUserData,addToUserHistory, handleRegister, handleLogin, getHistoryOfUser, createMeeting
     }
 
     return (

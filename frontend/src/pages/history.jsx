@@ -113,6 +113,7 @@ const sortedMeetings = [...meetings].sort(
             {sortedMeetings.map((m) => (
               <li key={m._id} className="history-item">
                 <div className="history-item-main">
+                  <span className="history-name">{m.meetingName || "Untitled meeting"}</span>
                   <span className="history-code">{m.meetingCode}</span>
                   {/* <span className="history-date-time"></span> */}
                 </div>
