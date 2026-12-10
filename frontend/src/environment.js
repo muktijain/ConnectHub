@@ -1,7 +1,3 @@
-const IsProd = process.env.NODE_ENV === "production";
-
-const serverUrl = IsProd
-    ?  "https://connecthub-5-yv40.onrender.com/"
-    : "http://localhost:5000";
+const serverUrl = "https://connecthub-5-yv40.onrender.com";
 
 export default serverUrl;

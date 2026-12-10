@@ -13,7 +13,7 @@ dotenv.config();
 
 const app = express();
 const server = createServer(app);
-const io = connectToSocket(server);
+// const io = connectToSocket(server);
 const corsOptions = {
     origin: "https://connecthubb-1rma.onrender.com",
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
@@ -26,12 +26,13 @@ app.use(express.urlencoded({limit: "40kb", extended: true})); //limit the size o
 const MONGO_URL = process.env.MONGO_URL;
 app.set("port", process.env.PORT || 5000);
 
-app.use("/api/v1/users", userRoutes); 
+app.use("/api/v1/users", userRoutes);
+const io = connectToSocket(server);
 
 const startServer = async () => {
     try {
-        // server.listen(app.get("port"), () => {
-            server.listen(5000, '0.0.0.0', () => {
+        server.listen(app.get("port"), () => {
+            // server.listen(5000, '0.0.0.0', () => {
 
             console.log("Server is running on port " + app.get("port"));
         });
