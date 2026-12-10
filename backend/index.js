@@ -15,7 +15,7 @@ const app = express();
 const server = createServer(app);
 const io = connectToSocket(server);
 app.use(cors({
-    origin: "https://connecthub-5-yv40.onrender.com",
+    origin: ["https://connecthub-5-yv40.onrender.com", "http://localhost:3000"],
     credentials: true
 }));
 app.use(express.json({limit: "40kb"}));  //limit the size of incoming JSON payloads to 40kb

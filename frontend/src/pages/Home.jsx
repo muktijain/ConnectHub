@@ -17,19 +17,30 @@ import { AuthContext } from '../contexts/AuthContext';
 function Home() {
 
     let navigate = useNavigate();
-    const {addToUserHistory} = useContext(AuthContext);
+    const {addToUserHistory, createMeeting} = useContext(AuthContext);
     const [meetingCode, setMeetingCode] = useState("");
-    let handleJoinVideoCall = async() => {
-        await addToUserHistory(meetingCode);
-        navigate(`/${meetingCode}`);
-    }
+    const [meetingName, setMeetingName] = useState("");
+    
 
+    const openMeeting = (code) =>
+        navigate(`/${code}`, { state: { meetingName: meetingName.trim() } });
+
+const handleMeeting = async () => {
+        try {
+            const code = await createMeeting();
+            navigate(`/${code}`, { state: { meetingName: meetingName.trim() } });
+        } catch (e) {
+            alert(e.message);
+        }
+    };
+
+    
     return (
-        <>
+      <>
         <Navbar />
 
         <div className="home">
-            <div className="home-content">
+          <div className="home-content">
             {/* <img
                 src="../../connectHub.png"
                 alt="ConnectHub"
@@ -37,68 +48,71 @@ function Home() {
             /> */}
 
             <div className="home-badge">
-                <FontAwesomeIcon icon={faCircle} className="status-dot" />
-                Your space to connect
+              <FontAwesomeIcon icon={faCircle} className="status-dot" />
+              Your space to connect
             </div>
 
             <h1>
-                Meetings made <span>simple.</span>
+              Meetings made <span>simple.</span>
             </h1>
 
             <p>
-                Connect with your team, friends, and colleagues.
-                Enter your meeting code and join the conversation.
+              Connect with your team, friends, and colleagues. Enter your
+              meeting code and join the conversation.
             </p>
 
             <div className="join-box">
-                <input
+              <input
                 type="text"
-                placeholder="Enter Meeting Code"
-                value={meetingCode}
-                onChange={(e) => setMeetingCode(e.target.value)}
-                />
-
-                <button onClick={handleJoinVideoCall}>
-                Join Meeting
+                placeholder="Meeting name"
+                value={meetingName}
+                onChange={(e) => setMeetingName(e.target.value)}
+                onKeyDown={(e) =>
+                  e.key === "Enter" && meetingName.trim() && handleMeeting()
+                }
+              />
+              <button
+                type="button"
+                onClick={handleMeeting}
+                disabled={!meetingName.trim()}
+                style={{
+                  cursor: meetingName.trim() ? "pointer" : "not-allowed",
+                  opacity: meetingName.trim() ? 1 : 0.3,
+                }}
+              >
+                Start Meeting
                 <FontAwesomeIcon icon={faArrowRight} />
-                </button>
+              </button>
             </div>
 
             <div className="home-note">
-                <FontAwesomeIcon icon={faLock} />
-                Secure connections. Seamless conversations.
+              <FontAwesomeIcon icon={faLock} />
+              Secure connections. Seamless conversations.
             </div>
+          </div>
 
-            </div>
-
-            <div className="home-illustration">
+          <div className="home-illustration">
             <div className="illustration-circle">
-
-                <div className="video-card">
-
-                <FontAwesomeIcon
-                    icon={faVideo}
-                    className="video-icon"
-                />
+              <div className="video-card">
+                <FontAwesomeIcon icon={faVideo} className="video-icon" />
 
                 <h3>You're one click away!</h3>
                 <p>Great conversations start here.</p>
 
                 <div className="video-people">
-                    <FontAwesomeIcon icon={faUsers} />
-                    <FontAwesomeIcon icon={faUserPlus} />
+                  <FontAwesomeIcon icon={faUsers} />
+                  <FontAwesomeIcon icon={faUserPlus} />
                 </div>
 
                 <div className="call-status">
-                    <FontAwesomeIcon icon={faCircle} />
-                    Ready to connect
+                  <FontAwesomeIcon icon={faCircle} />
+                  Ready to connect
                 </div>
-
-                </div>
+              </div>
             </div>
-            </div>
+          </div>
         </div>
-        </>
+      </>
     );
 }
 

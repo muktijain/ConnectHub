@@ -125,14 +125,19 @@ function MeetingPreview() {
 /* ---------- Helpers ---------- */
 
 function passwordStrength(pw) {
-  let score = 0;
-  if (pw.length >= 8) score++;
+  const colors = ["#E5484D", "#F5A524", "#3FB26B", "#1F9D55"];
+  const labels = ["Weak", "Fair", "Good", "Strong"];
+
+  if (pw.length < 8) {
+    return { score: 0, label: pw ? labels[0] : "", color: colors[0] };
+  }
+
+  let score = 1;
   if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
   if (/\d/.test(pw)) score++;
   if (/[^A-Za-z0-9]/.test(pw)) score++;
-  const labels = ["Too short", "Weak", "Fair", "Good", "Strong"];
-  const colors = ["#E5484D", "#E5484D", "#F5A524", "#3FB26B", "#1F9D55"];
-  return { score, label: pw ? labels[score] : "", color: colors[score] };
+
+  return { score, label: labels[score], color: colors[score] };
 }
 
 const Field = (props) => <TextField fullWidth required sx={{ mb: 2 }} {...props} />;
@@ -353,7 +358,7 @@ setFieldErrors({});
                         onClick={() => setShowPassword((s) => !s)}
                         aria-label={showPassword ? "Hide password" : "Show password"}
                       >
-                        {showPassword ? <VisibilityOffOutlined /> : <VisibilityOutlined />}
+                        {/* {showPassword ? <VisibilityOffOutlined /> : <VisibilityOutlined />} */}
                       </IconButton>
                     </InputAdornment>
                   )

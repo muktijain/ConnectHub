@@ -1,4 +1,4 @@
-import React, {useState, useRef, useEffect} from 'react'
+import React, {useState, useRef, useEffect, useContext} from 'react'
 import styles from "../styles/videoMeet.module.css";
 import io from "socket.io-client";
 import { Button, IconButton, TextField, Tooltip, Badge } from '@mui/material';
@@ -14,8 +14,9 @@ import SendIcon from '@mui/icons-material/Send';
 import PeopleIcon from '@mui/icons-material/People';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation  } from 'react-router-dom';
 import serverUrl from "../environment";
+import { AuthContext } from '../contexts/AuthContext';
 
 // const serverUrl = process.env.NODE_ENV === "production"
 //     ? "https://connecthub.onrender.com"
@@ -37,6 +38,7 @@ const ctrl = (off) => ({
 });
 
 export default function VideoMeet() {
+    const {addToUserHistory} = useContext(AuthContext);
 
     var socketRef = useRef();
     let socketIdRef = useRef();
@@ -75,8 +77,10 @@ let [joinVideo, setJoinVideo] = useState(true);
 let [joinAudio, setJoinAudio] = useState(true);
     let routeTo = useNavigate();
 
-    const cols = videos.length <= 1 ? 1 : videos.length <= 4 ? 2 : 3;
+    // const location = useLocation();
 
+    const cols = videos.length <= 1 ? 1 : videos.length <= 4 ? 2 : 3;
+const location = useLocation();
 
 const getPermissions = async () => {
     setScreenAvailable(!!navigator.mediaDevices?.getDisplayMedia);
@@ -154,10 +158,20 @@ const toggleLobbyAudio = () => {
 
 
 
-    const connect = () => { 
-        if (!username.trim()) return;
-        setAskForUsername(false); getMedia(); 
+const connect = () => {
+    if (!username.trim()) return;
+    setAskForUsername(false);
+    getMedia();
+
+    console.log("connect chala, token:", !!localStorage.getItem("token"));
+
+    if (localStorage.getItem("token")) {
+        const code = decodeURIComponent(window.location.pathname.split("/")[1]);
+        addToUserHistory(code, location.state?.meetingName)
+            .then(() => console.log("History saved:", code))
+            .catch((e) => console.log("History error:", e.message));
     }
+};
 
 
     let getUserMediaSuccess = (stream) => {

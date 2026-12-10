@@ -8,7 +8,11 @@ const meetingSchema = new mongoose.Schema({
     meetingCode: {
         type: String,
         required: true,
-        // unique: true,
+        unique: true,
+    },
+    meetingName: {
+        type: String,
+        required: true,
     },
     date: {
         type: Date,

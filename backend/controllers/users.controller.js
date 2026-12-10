@@ -95,8 +95,8 @@ const getUserHistory = async (req, res) => {
 
 
 const addToHistory = async (req, res) => {
-  const {token, meeting_code} = req.body;
-
+  const {token, meeting_code, meeting_name} = req.body;
+  console.log("Body received:", req.body);
   if(!token || !meeting_code) {
     return res.status(httpStatus.BAD_REQUEST).json({ message: "Credentials are required !" });
   }
@@ -106,11 +106,27 @@ const addToHistory = async (req, res) => {
     if (!user) {
       return res.status(httpStatus.NOT_FOUND).json({ message: "User not found !" });
     }
-    const newMeeting = new Meeting({
-      userId: user.username,
-      meetingCode: meeting_code,
-    });
-    await newMeeting.save();
+    await Meeting.updateOne(
+    {
+        userId: user.username,
+        meetingCode: meeting_code
+    },
+    {
+        $set: {
+            meetingName: meeting_name
+        },
+        $setOnInsert: {
+            date: new Date()
+        }
+    },
+    { upsert: true }
+);
+
+    // const newMeeting = new Meeting({
+    //   userId: user.username,
+    //   meetingCode: meeting_code,
+    // });
+    // await newMeeting.save();
     res.status(httpStatus.OK).json({ message: "Meeting added successfully !" });
   } catch (error) {
   console.error("addToHistory error:", error);
@@ -118,5 +134,21 @@ const addToHistory = async (req, res) => {
     .status(httpStatus.INTERNAL_SERVER_ERROR)
     .json({ message: "Something went wrong while adding meeting !" });
 }};
+//generate meeting room 
+const createMeeting = async (req, res) => {
+  const { token } = req.body;
+  try {
+    const user = token && (await User.findOne({ token }));
+    if (!user) {
+      return res.status(httpStatus.UNAUTHORIZED).json({ message: "Please log in again !" });
+    }
 
-export { login, register, getUserHistory, addToHistory };
+    const meetingCode = crypto.randomBytes(4).toString("hex");
+    return res.status(httpStatus.CREATED).json({ meetingCode });
+  } catch (error) {
+    console.error("createMeeting error:", error);
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Could not create meeting !" });
+  }
+};
+
+export { login, register, getUserHistory, addToHistory, createMeeting };
