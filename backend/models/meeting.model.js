@@ -10,6 +10,10 @@ const meetingSchema = new mongoose.Schema({
         required: true,
         unique: true,
     },
+    meetingName: {
+        type: String,
+        required: true,
+    },
     date: {
         type: Date,
         default: Date.now,
