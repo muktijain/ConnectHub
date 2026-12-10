@@ -14,7 +14,10 @@ dotenv.config();
 const app = express();
 const server = createServer(app);
 const io = connectToSocket(server);
-app.use(cors());
+app.use(cors({
+    origin: "https://connecthub-5-yv40.onrender.com",
+    credentials: true
+}));
 app.use(express.json({limit: "40kb"}));  //limit the size of incoming JSON payloads to 40kb
 app.use(express.urlencoded({limit: "40kb", extended: true})); //limit the size of incoming URL-encoded payloads to 40kb and allow for rich objects and arrays to be encoded into the URL-encoded format
 
