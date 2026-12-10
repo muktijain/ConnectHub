@@ -4,8 +4,6 @@ import {
   LinearProgress, Alert, Snackbar, TextField, Typography
 } from "@mui/material";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
-import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
-import VisibilityOffOutlined from "@mui/icons-material/VisibilityOffOutlined";
 import PersonOutlineRounded from "@mui/icons-material/PersonOutlineRounded";
 import MailOutlineRounded from "@mui/icons-material/MailOutlineRounded";
 import LockOutlined from "@mui/icons-material/LockOutlined";

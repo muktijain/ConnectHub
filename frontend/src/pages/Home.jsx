@@ -17,13 +17,13 @@ import { AuthContext } from '../contexts/AuthContext';
 function Home() {
 
     let navigate = useNavigate();
-    const {addToUserHistory, createMeeting} = useContext(AuthContext);
-    const [meetingCode, setMeetingCode] = useState("");
+    const {createMeeting} = useContext(AuthContext);
+    // const [meetingCode, setMeetingCode] = useState("");
     const [meetingName, setMeetingName] = useState("");
     
 
-    const openMeeting = (code) =>
-        navigate(`/${code}`, { state: { meetingName: meetingName.trim() } });
+//     const openMeeting = (code) =>
+//         navigate(`/${code}`, { state: { meetingName: meetingName.trim() } });
 
 const handleMeeting = async () => {
         try {
