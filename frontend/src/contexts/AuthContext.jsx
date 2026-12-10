@@ -1,4 +1,4 @@
-import { createContext, useState, useContext }from "react";
+import { createContext, useState }from "react";
 import  axios from "axios";
 import httpStatus from "http-status-codes";
 import { useNavigate } from "react-router-dom";
