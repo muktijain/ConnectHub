@@ -8,7 +8,7 @@ import serverUrl from "../environment";
 export const AuthContext = createContext({});
 
 const client = axios.create({
-    baseURL: `${serverUrl}api/v1/users`,
+    baseURL: `${serverUrl}/api/v1/users`,
 });
 
 // Turns any axios failure into one Error that carries status + field
