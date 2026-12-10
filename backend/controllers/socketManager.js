@@ -10,7 +10,7 @@ const names = {};
 export const connectToSocket = (server) => {
     const io = new Server(server , {
         cors : {
-            origin: "*", // Allow requests from any origin (for development purposes)
+            origin: "https://connecthubb-1rma.onrender.com", 
             methods: ["GET", "POST"] ,
             allowedHeaders: ["*"],
             credentials: true
