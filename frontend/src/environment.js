@@ -1,3 +1,3 @@
-const serverUrl = "https://connecthub-5-yv40.onrender.com";
+const serverUrl = "https://connecthub-ro5h.onrender.com";
 
 export default serverUrl;
