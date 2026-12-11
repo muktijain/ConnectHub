@@ -428,7 +428,7 @@ button.pill:hover {
 .tile.shared { grid-column: 1 / -1; grid-row: 1; background: #000; }
 .tile.shared video { object-fit: contain; }
 .localVideoWrapper .meetUserVideo.noMirror { object-fit: contain; }
-
+.tile video { object-fit: contain; } 
 @media (max-width: 600px) {
   .conferenceView { padding: 64px 8px 180px; }
   .roomLogo { display: none; }

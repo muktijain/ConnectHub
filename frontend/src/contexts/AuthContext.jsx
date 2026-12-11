@@ -39,6 +39,9 @@ export const AuthProvider = ({ children }) => {
             if(request.status === httpStatus.CREATED) {
                 return request.data.message;
             }
+            if(request.status === httpStatus.CONFLICT) {
+                throw new Error("User already exists");
+            }
         } catch (error) {
             throw toError(error, "Registration failed");
         }
@@ -53,6 +56,9 @@ export const AuthProvider = ({ children }) => {
             if(request.status === httpStatus.OK) {
                 localStorage.setItem("token", request.data.token);
                 router("/home");
+            }
+            if(request.status === httpStatus.UNAUTHORIZED) {
+                throw new Error("Invalid credentials");
             }
         } catch (error) {
              throw toError(error, "Login failed");

@@ -17,13 +17,15 @@ import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import { useNavigate, useLocation  } from 'react-router-dom';
 import serverUrl from "../environment";
 import { AuthContext } from '../contexts/AuthContext';
+import FlipCameraAndroidIcon from '@mui/icons-material/FlipCameraAndroid';
+
 
 // const serverUrl = process.env.NODE_ENV === "production"
 //     ? "https://connecthub.onrender.com"
 //     : "http://localhost:5000";
 
 var connections = {};
-
+const isPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const peerConfigConnecctions = {
     "iceServers": [
         {
@@ -78,7 +80,7 @@ export default function VideoMeet() {
     let [joinVideo, setJoinVideo] = useState(true);
     let [joinAudio, setJoinAudio] = useState(true);
     let routeTo = useNavigate();
-
+const [facing, setFacing] = useState("user");
     // const location = useLocation();
 
     const cols = videos.length <= 1 ? 1 : videos.length <= 4 ? 2 : 3;
@@ -86,7 +88,9 @@ const location = useLocation();
 const presenterId = videos.find((v) => sharing[v.socketId])?.socketId;
 const getPermissions = async () => {
 //   setScreenAvailable(!!navigator.mediaDevices?.getDisplayMedia);
+
 const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
 setScreenAvailable(!isMobile && !!navigator.mediaDevices?.getDisplayMedia);
 
   if (!navigator.mediaDevices?.getUserMedia) {
@@ -238,7 +242,7 @@ const connect = () => {
 
     let getUserMedia = () => {
         if (video && videoAvailable || audio && audioAvailable) {
-            navigator.mediaDevices.getUserMedia({ video : video, audio : audio })
+            navigator.mediaDevices.getUserMedia({ video : video  && { facingMode: facing }, audio : audio })
             .then((stream) => getUserMediaSuccess(stream)) 
             .then((stream) => {})
             .catch((e) => console.log(e));
@@ -311,6 +315,7 @@ let getDisplayMediaSuccess = (stream) => {
     stream.getVideoTracks()[0].onended = () => setScreen(false);
 };
     let stopScreenShare = async () => {
+        socketRef.current?.emit("screen-status", false);
     try { window.localStream.getTracks().forEach(t => t.stop()); } catch (e) {}
 
     try {
@@ -332,6 +337,29 @@ let getDisplayMediaSuccess = (stream) => {
         localVideoRef.current.srcObject = blackSilence;
         replaceTrackForPeers(blackSilence);
     }
+};
+const flipCamera = async () => {
+    const next = facing === "user" ? "environment" : "user";
+    const old = window.localStream.getVideoTracks()[0];
+    old.stop(); // kai phones ek time pe ek hi camera chalate hain
+
+    const open = async (mode) =>
+        (await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } }))
+            .getVideoTracks()[0];
+
+    let track;
+    try {
+        track = await open(next);
+        setFacing(next);
+    } catch (e) {
+        console.log(e);
+        track = await open(facing); // fail hua to purana camera wapas
+    }
+
+    window.localStream.removeTrack(old);
+    window.localStream.addTrack(track);
+    localVideoRef.current.srcObject = window.localStream;
+    replaceTrackForPeers(window.localStream);
 };
 
 useEffect(() => {
@@ -800,6 +828,14 @@ useEffect(() => {
         </IconButton>
     </Tooltip>
 
+    {isPhone && video && (
+    <Tooltip title="Flip camera">
+        <IconButton sx={ctrl(false)} onClick={flipCamera}>
+            <FlipCameraAndroidIcon />
+        </IconButton>
+    </Tooltip>
+)}
+
     {screenAvailable && (
         <Tooltip title={screen ? "Stop sharing" : "Share screen"}>
             <IconButton
@@ -859,7 +895,7 @@ useEffect(() => {
 </div>
 <div className={styles.localVideoWrapper}>
 <video
-    className={`${styles.meetUserVideo} ${screen ? styles.noMirror : ""}`}
+    className={`${styles.meetUserVideo} ${screen  || facing === "environment"? styles.noMirror : ""}`}
     ref={localVideoRef} autoPlay muted playsInline
 />
   {video === false && !screen && (
