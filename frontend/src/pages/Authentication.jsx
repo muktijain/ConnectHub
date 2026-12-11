@@ -13,6 +13,8 @@ import VideocamRounded from "@mui/icons-material/VideocamRounded";
 import ScreenShareRounded from "@mui/icons-material/ScreenShareRounded";
 import CallEndRounded from "@mui/icons-material/CallEndRounded";
 import { AuthContext } from "../contexts/AuthContext";
+import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
+import VisibilityOffOutlined from "@mui/icons-material/VisibilityOffOutlined";
 
 const BRAND = "#3478F6";
 const INK = "#14233C";
@@ -22,6 +24,11 @@ const theme = createTheme({
   shape: { borderRadius: 12 },
   typography: { fontFamily: "'Inter', 'Roboto', sans-serif" },
   components: {
+     MuiCssBaseline: {
+      styleOverrides: {
+        "input::-ms-reveal": { display: "none" }
+      }
+    },
     MuiButton: {
       styleOverrides: {
         root: { textTransform: "none", fontWeight: 600, boxShadow: "none" }
@@ -135,7 +142,7 @@ function passwordStrength(pw) {
   if (/\d/.test(pw)) score++;
   if (/[^A-Za-z0-9]/.test(pw)) score++;
 
-  return { score, label: labels[score], color: colors[score] };
+  return { score, label: labels[score-1], color: colors[score-1] };
 }
 
 const Field = (props) => <TextField fullWidth required sx={{ mb: 2 }} {...props} />;
@@ -356,7 +363,7 @@ setFieldErrors({});
                         onClick={() => setShowPassword((s) => !s)}
                         aria-label={showPassword ? "Hide password" : "Show password"}
                       >
-                        {/* {showPassword ? <VisibilityOffOutlined /> : <VisibilityOutlined />} */}
+                       {showPassword ? <VisibilityOffOutlined /> : <VisibilityOutlined />}
                       </IconButton>
                     </InputAdornment>
                   )

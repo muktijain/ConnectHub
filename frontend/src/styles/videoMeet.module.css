@@ -420,3 +420,22 @@ button.pill:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.conferenceView.presenting {
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-rows: 90px;
+}
+.tile.shared { grid-column: 1 / -1; grid-row: 1; background: #000; }
+.tile.shared video { object-fit: contain; }
+.localVideoWrapper .meetUserVideo.noMirror { object-fit: contain; }
+
+@media (max-width: 600px) {
+  .conferenceView { padding: 64px 8px 180px; }
+  .roomLogo { display: none; }
+  .buttonContainer { gap: 6px; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .conferenceView { padding: 56px 8px 76px; }
+  .localVideoWrapper { width: 90px; bottom: 80px; }
+}

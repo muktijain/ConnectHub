@@ -6,6 +6,7 @@ const messages = {};
 const timeOnline = {}; 
 const cameraStates = {};
 const names = {};
+const screenStates = {};
 
 export const connectToSocket = (server) => {
     const io = new Server(server , {
@@ -47,6 +48,14 @@ const roomNames = Object.fromEntries(
                 if (participantId !== socket.id) {
                     io.to(socket.id).emit("camera-status", participantId, isOn);
                 }
+            }
+            // Create screen status storage for this room
+            if (!screenStates[path]) {
+                screenStates[path] = {};
+            }
+            // Send existing participants' screen statuses to the newly joined user
+            for (const id of Object.keys(screenStates[path] || {})) {
+                io.to(socket.id).emit("screen-status", id, true);
             }
             // If this room already has chat history, replay it for the newly joined client.
             if(messages[path] !== undefined){          
@@ -90,7 +99,14 @@ const roomNames = Object.fromEntries(
         }
     });
 });
-
+socket.on("screen-status", (isOn) => {
+    const room = Object.keys(connections).find(r => connections[r].includes(socket.id));
+    if (!room) return;
+    screenStates[room] ??= {};
+    if (isOn) screenStates[room][socket.id] = true;
+    else delete screenStates[room][socket.id];
+    socket.to(connections[room]).emit("screen-status", socket.id, isOn);
+});
         // Receives a chat message from a client, stores it, and broadcasts it
         // to all other clients in the same room.
         socket.on("chat-message", ( data, sender) => {
@@ -155,6 +171,7 @@ const roomNames = Object.fromEntries(
                             delete connections[key];
                             delete messages[key];
                             delete cameraStates[key];
+                            delete screenStates[key]?.[socket.id];
                         }
                     }
             }

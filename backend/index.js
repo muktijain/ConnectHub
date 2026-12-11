@@ -15,7 +15,8 @@ const app = express();
 const server = createServer(app);
 // const io = connectToSocket(server);
 const corsOptions = {
-    origin: "https://connecthubb-1rma.onrender.com",
+    origin: "*",  // Allow requests from this origin
+    // origin: "https://connecthubb-1rma.onrender.com",
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"]
 };

@@ -52,9 +52,11 @@ export default function VideoMeet() {
 
     let [video, setVideo] = useState(undefined);
     let [audio, setAudio] = useState();
-const [cameraStatus, setCameraStatus] = useState({});
+    const [cameraStatus, setCameraStatus] = useState({});
     let [screen, setScreen] = useState();
-const [names, setNames] = useState({});
+    const [sharing, setSharing] = useState({});
+
+    const [names, setNames] = useState({});
     let [showModal, setShowModal] = useState(false);
 
     let [screenAvailable, setScreenAvailable] = useState(false);
@@ -72,72 +74,83 @@ const [names, setNames] = useState({});
     const videoRef = useRef([]);
 
     let [videos, setVideos] = useState([]);
-let [permError, setPermError] = useState("");
-let [joinVideo, setJoinVideo] = useState(true);
-let [joinAudio, setJoinAudio] = useState(true);
+    let [permError, setPermError] = useState("");
+    let [joinVideo, setJoinVideo] = useState(true);
+    let [joinAudio, setJoinAudio] = useState(true);
     let routeTo = useNavigate();
 
     // const location = useLocation();
 
     const cols = videos.length <= 1 ? 1 : videos.length <= 4 ? 2 : 3;
 const location = useLocation();
-
+const presenterId = videos.find((v) => sharing[v.socketId])?.socketId;
 const getPermissions = async () => {
-    setScreenAvailable(!!navigator.mediaDevices?.getDisplayMedia);
+//   setScreenAvailable(!!navigator.mediaDevices?.getDisplayMedia);
+const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+setScreenAvailable(!isMobile && !!navigator.mediaDevices?.getDisplayMedia);
 
-    if (!navigator.mediaDevices?.getUserMedia) {
-        setVideoAvailable(false);
-        setAudioAvailable(false);
-        setPermError("Camera and mic need a secure connection (https or localhost).");
-        return;
-    }
-
-    // 1) ask for both at once, so there is a single popup
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        window.localStream?.getTracks().forEach((t) => t.stop());   // release the old one
-        window.localStream = stream;
-        setVideoAvailable(true);
-        setAudioAvailable(true);
-        setPermError("");
-        if (localVideoRef.current) localVideoRef.current.srcObject = stream;
-        return;
-    } catch (e) {
-        console.log("Combined request failed, trying each one:", e);
-    }
-
-    // 2) one of them is missing or blocked, so try each separately
-    const tracks = [];
-    let gotVideo = false, gotAudio = false;
-
-    try {
-        const v = await navigator.mediaDevices.getUserMedia({ video: true });
-        tracks.push(...v.getTracks());
-        gotVideo = true;
-    } catch (e) {}
-
-    try {
-        const a = await navigator.mediaDevices.getUserMedia({ audio: true });
-        tracks.push(...a.getTracks());
-        gotAudio = true;
-    } catch (e) {}
-
-    setVideoAvailable(gotVideo);
-    setAudioAvailable(gotAudio);
-
-    if (tracks.length) {
-        window.localStream?.getTracks().forEach((t) => t.stop());   // release the old one
-        const stream = new MediaStream(tracks);
-        window.localStream = stream;
-        if (localVideoRef.current) localVideoRef.current.srcObject = stream;
-    }
-
+  if (!navigator.mediaDevices?.getUserMedia) {
+    setVideoAvailable(false);
+    setAudioAvailable(false);
     setPermError(
-        !gotVideo && !gotAudio ? "Camera and microphone are blocked."
-        : !gotVideo ? "Camera is blocked."
-        : !gotAudio ? "Microphone is blocked."
-        : ""
+      "Camera and mic need a secure connection (https or localhost).",
     );
+    return;
+  }
+
+  // 1) ask for both at once, so there is a single popup
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: true,
+      audio: true,
+    });
+    window.localStream?.getTracks().forEach((t) => t.stop()); // release the old one
+    window.localStream = stream;
+    setVideoAvailable(true);
+    setAudioAvailable(true);
+    setPermError("");
+    if (localVideoRef.current) localVideoRef.current.srcObject = stream;
+    return;
+  } catch (e) {
+    console.log("Combined request failed, trying each one:", e);
+  }
+
+  // 2) one of them is missing or blocked, so try each separately
+  const tracks = [];
+  let gotVideo = false,
+    gotAudio = false;
+
+  try {
+    const v = await navigator.mediaDevices.getUserMedia({ video: true });
+    tracks.push(...v.getTracks());
+    gotVideo = true;
+  } catch (e) {}
+
+  try {
+    const a = await navigator.mediaDevices.getUserMedia({ audio: true });
+    tracks.push(...a.getTracks());
+    gotAudio = true;
+  } catch (e) {}
+
+  setVideoAvailable(gotVideo);
+  setAudioAvailable(gotAudio);
+
+  if (tracks.length) {
+    window.localStream?.getTracks().forEach((t) => t.stop()); // release the old one
+    const stream = new MediaStream(tracks);
+    window.localStream = stream;
+    if (localVideoRef.current) localVideoRef.current.srcObject = stream;
+  }
+
+  setPermError(
+    !gotVideo && !gotAudio
+      ? "Camera and microphone are blocked."
+      : !gotVideo
+        ? "Camera is blocked."
+        : !gotAudio
+          ? "Microphone is blocked."
+          : "",
+  );
 };
     
 const toggleLobbyVideo = () => {
@@ -283,17 +296,20 @@ const connect = () => {
 
     //     })
     // }
-    let getDisplayMediaSuccess = (stream) => {
-        try { window.localStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+let getDisplayMediaSuccess = (stream) => {
+    const mic = window.localStream?.getAudioTracks()[0];
+    window.localStream?.getVideoTracks().forEach((t) => t.stop());
 
-        window.localStream = stream;
-        localVideoRef.current.srcObject = stream;
-        replaceTrackForPeers(stream);
+    const finalStream = new MediaStream([stream.getVideoTracks()[0], mic || silence()]);
+    window.localStream = finalStream;
+    localVideoRef.current.srcObject = finalStream;
+    replaceTrackForPeers(finalStream);
+    socketRef.current.emit("screen-status", true);
 
-        // browser's "Stop sharing" bar
-        stream.getVideoTracks()[0].onended = () => setScreen(false);
-    };
+    // socketRef.current.emit("screen-status", false);
 
+    stream.getVideoTracks()[0].onended = () => setScreen(false);
+};
     let stopScreenShare = async () => {
     try { window.localStream.getTracks().forEach(t => t.stop()); } catch (e) {}
 
@@ -363,6 +379,8 @@ useEffect(() => {
           [id]: isOn,
         }));
       });
+      socketRef.current.on("screen-status", (id, isOn) =>
+    setSharing((prev) => ({ ...prev, [id]: isOn })));
       socketRef.current.on("signal", gotMessageFromServer);
 
       socketRef.current.on("chat-message", addMessage);
@@ -535,9 +553,24 @@ useEffect(() => {
          socketRef.current?.emit("camera-status", next);
     }
 
-    let handleAudio = () => {
-        setAudio(!audio);
-    }
+    // let handleAudio = () => {
+    //     setAudio(!audio);
+    // }
+    let handleAudio = async () => {
+        const next = !audio;
+        setAudio(next);
+        if (!screen) return;   // normal call: your existing code handles it
+
+        // while sharing: swap in a real mic (unmute) or silence (mute)
+        const track = next
+            ? (await navigator.mediaDevices.getUserMedia({ audio: true })).getAudioTracks()[0]
+            : silence();
+        const old = window.localStream.getAudioTracks()[0];
+        old.stop();
+        window.localStream.removeTrack(old);
+        window.localStream.addTrack(track);
+        replaceTrackForPeers(window.localStream);
+    };
 
     let handleScreen = () => {
         setScreen(!screen)
@@ -600,7 +633,8 @@ useEffect(() => {
     let getDisplayMedia = () => {
         if (screen) {
             if(navigator.mediaDevices.getDisplayMedia) {
-                navigator.mediaDevices.getDisplayMedia({ video: true , audio: true })
+                navigator.mediaDevices.getDisplayMedia({ video: true , audio: false })
+                // socketRef.current?.emit("screen-status", false);
                 .then(getDisplayMediaSuccess)
                 .then((stream) => {})
             .catch((e) => {console.log(e); 
@@ -793,7 +827,7 @@ useEffect(() => {
 </div>
             
             
-<div className={styles.conferenceView} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+<div className={`${styles.conferenceView} ${presenterId ? styles.presenting : ""}`} style={presenterId ? undefined :{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
     {videos.length === 0 && (
         <div className={styles.waiting}>
             <h3>Waiting for others to join…</h3>
@@ -806,14 +840,15 @@ useEffect(() => {
         </div>
     )}
     {videos.map((v) => (
-        <div className={styles.tile} key={v.socketId}>
+        <div  key={v.socketId} className={`${styles.tile} ${v.socketId === presenterId ? styles.shared : ""}`}
+    onClick={(e) => v.socketId === presenterId && e.currentTarget.requestFullscreen?.()}>
             <video
                 data-socket={v.socketId} autoPlay playsInline
                 ref={(ref) => {
                     if (ref && v.stream && ref.srcObject !== v.stream) ref.srcObject = v.stream;
                 }}
             />
-            {cameraStatus[v.socketId] === false && (
+            {cameraStatus[v.socketId] === false && !sharing[v.socketId] &&(
             <div className={styles.remoteCameraOff}>
                 <AccountCircleIcon />
             </div>
