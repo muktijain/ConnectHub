@@ -27,12 +27,12 @@ import FlipCameraAndroidIcon from '@mui/icons-material/FlipCameraAndroid';
 var connections = {};
 const isPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const peerConfigConnecctions = {
-    "iceServers": [
-        {
-            "urls": "stun:stun.l.google.com:19302"
-        }
-    ]
-}
+  iceServers: [
+    {
+      urls: "stun:stun.l.google.com:19302",
+    },
+  ],
+};
 const ctrl = (off) => ({
   width: 48, height: 48, color: "#fff",
   bgcolor: off ? "#E5484D" : "rgba(255,255,255,0.14)",
@@ -79,116 +79,115 @@ export default function VideoMeet() {
     let [permError, setPermError] = useState("");
     let [joinVideo, setJoinVideo] = useState(true);
     let [joinAudio, setJoinAudio] = useState(true);
+    const [audioStatus, setAudioStatus] = useState({});
     let routeTo = useNavigate();
-const [facing, setFacing] = useState("user");
-    // const location = useLocation();
+    const [facing, setFacing] = useState("user");
+    const micTrackRef = useRef(null);
+    const screenStreamRef = useRef(null);
+    const audioContextRef = useRef(null);
+    const micGainRef = useRef(null);
+    const mixedAudioTrackRef = useRef(null);
 
     const cols = videos.length <= 1 ? 1 : videos.length <= 4 ? 2 : 3;
-const location = useLocation();
-const presenterId = videos.find((v) => sharing[v.socketId])?.socketId;
-const getPermissions = async () => {
-//   setScreenAvailable(!!navigator.mediaDevices?.getDisplayMedia);
+    const location = useLocation();
+    const presenterId = videos.find((v) => sharing[v.socketId])?.socketId;
+    const getPermissions = async () => {
+    //   setScreenAvailable(!!navigator.mediaDevices?.getDisplayMedia);
 
-const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-setScreenAvailable(!isMobile && !!navigator.mediaDevices?.getDisplayMedia);
+    setScreenAvailable(!isMobile && !!navigator.mediaDevices?.getDisplayMedia);
 
-  if (!navigator.mediaDevices?.getUserMedia) {
-    setVideoAvailable(false);
-    setAudioAvailable(false);
-    setPermError(
-      "Camera and mic need a secure connection (https or localhost).",
-    );
-    return;
-  }
-
-  // 1) ask for both at once, so there is a single popup
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: true,
-      audio: true,
-    });
-    window.localStream?.getTracks().forEach((t) => t.stop()); // release the old one
-    window.localStream = stream;
-    setVideoAvailable(true);
-    setAudioAvailable(true);
-    setPermError("");
-    if (localVideoRef.current) localVideoRef.current.srcObject = stream;
-    return;
-  } catch (e) {
-    console.log("Combined request failed, trying each one:", e);
-  }
-
-  // 2) one of them is missing or blocked, so try each separately
-  const tracks = [];
-  let gotVideo = false,
-    gotAudio = false;
-
-  try {
-    const v = await navigator.mediaDevices.getUserMedia({ video: true });
-    tracks.push(...v.getTracks());
-    gotVideo = true;
-  } catch (e) {}
-
-  try {
-    const a = await navigator.mediaDevices.getUserMedia({ audio: true });
-    tracks.push(...a.getTracks());
-    gotAudio = true;
-  } catch (e) {}
-
-  setVideoAvailable(gotVideo);
-  setAudioAvailable(gotAudio);
-
-  if (tracks.length) {
-    window.localStream?.getTracks().forEach((t) => t.stop()); // release the old one
-    const stream = new MediaStream(tracks);
-    window.localStream = stream;
-    if (localVideoRef.current) localVideoRef.current.srcObject = stream;
-  }
-
-  setPermError(
-    !gotVideo && !gotAudio
-      ? "Camera and microphone are blocked."
-      : !gotVideo
-        ? "Camera is blocked."
-        : !gotAudio
-          ? "Microphone is blocked."
-          : "",
-  );
-};
-    
-const toggleLobbyVideo = () => {
-    const next = !joinVideo;
-    setJoinVideo(next);
-    window.localStream?.getVideoTracks().forEach((t) => (t.enabled = next));
-};
-
-const toggleLobbyAudio = () => {
-    const next = !joinAudio;
-    setJoinAudio(next);
-    window.localStream?.getAudioTracks().forEach((t) => (t.enabled = next));
-};
-
-    // useEffect(() => {
-    //     getPermissions();
-    // }, []);
-
-
-
-const connect = () => {
-    if (!username.trim()) return;
-    setAskForUsername(false);
-    getMedia();
-
-    console.log("connect chala, token:", !!localStorage.getItem("token"));
-
-    if (localStorage.getItem("token")) {
-        const code = decodeURIComponent(window.location.pathname.split("/")[1]);
-        addToUserHistory(code, location.state?.meetingName)
-            .then(() => console.log("History saved:", code))
-            .catch((e) => console.log("History error:", e.message));
+        if (!navigator.mediaDevices?.getUserMedia) {
+            setVideoAvailable(false);
+            setAudioAvailable(false);
+            setPermError(
+            "Camera and mic need a secure connection (https or localhost).",
+            );
+        return;
     }
-};
+
+    // 1) ask for both at once, so there is a single popup
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+        video: true,
+        audio: true,
+        });
+        window.localStream?.getTracks().forEach((t) => t.stop()); // release the old one
+        window.localStream = stream;
+        setVideoAvailable(true);
+        setAudioAvailable(true);
+        setPermError("");
+        if (localVideoRef.current) localVideoRef.current.srcObject = stream;
+        return;
+    } catch (e) {
+        console.log("Combined request failed, trying each one:", e);
+    }
+
+    // 2) one of them is missing or blocked, so try each separately
+    const tracks = [];
+    let gotVideo = false,
+        gotAudio = false;
+
+    try {
+        const v = await navigator.mediaDevices.getUserMedia({ video: true });
+        tracks.push(...v.getTracks());
+        gotVideo = true;
+    } catch (e) {}
+
+    try {
+        const a = await navigator.mediaDevices.getUserMedia({ audio: true });
+        tracks.push(...a.getTracks());
+        gotAudio = true;
+    } catch (e) {}
+
+    setVideoAvailable(gotVideo);
+    setAudioAvailable(gotAudio);
+
+    if (tracks.length) {
+        window.localStream?.getTracks().forEach((t) => t.stop()); // release the old one
+        const stream = new MediaStream(tracks);
+        window.localStream = stream;
+        if (localVideoRef.current) localVideoRef.current.srcObject = stream;
+    }
+
+    setPermError(
+        !gotVideo && !gotAudio
+        ? "Camera and microphone are blocked."
+        : !gotVideo
+            ? "Camera is blocked."
+            : !gotAudio
+            ? "Microphone is blocked."
+            : "",
+    );
+    };
+    
+    const toggleLobbyVideo = () => {
+        const next = !joinVideo;
+        setJoinVideo(next);
+        window.localStream?.getVideoTracks().forEach((t) => (t.enabled = next));
+    };
+
+    const toggleLobbyAudio = () => {
+        const next = !joinAudio;
+        setJoinAudio(next);
+        window.localStream?.getAudioTracks().forEach((t) => (t.enabled = next));
+    };
+
+    const connect = () => {
+        if (!username.trim()) return;
+        setAskForUsername(false);
+        getMedia();
+
+        console.log("connect chala, token:", !!localStorage.getItem("token"));
+
+        if (localStorage.getItem("token")) {
+            const code = decodeURIComponent(window.location.pathname.split("/")[1]);
+            addToUserHistory(code, location.state?.meetingName)
+                .then(() => console.log("History saved:", code))
+                .catch((e) => console.log("History error:", e.message));
+        }
+    };
 
 
     let getUserMediaSuccess = (stream) => {
@@ -255,97 +254,170 @@ const connect = () => {
         }
     }
 
-    
-    // let getDisplayMediaSuccess = (stream) => {
-    //     console.log("HERE")
-    //     try {
-    //         window.localStream.getTracks().forEach(track => track.stop())
-    //     } catch (e) { console.log(e) }
+    const getDisplayMediaSuccess = async (stream) => {
+        screenStreamRef.current = stream;
 
-    //     window.localStream = stream
-    //     localVideoRef.current.srcObject = stream
-    //     replaceTrackForPeers(stream)
-        
-    //     for (let id in connections) {
-    //         if (id === socketIdRef.current) continue
+        try {
+            // Stop the previous outgoing camera video track
+            window.localStream?.getVideoTracks().forEach((track) => {
+                track.stop();
+            });
 
-    //         // connections[id].addStream(window.localStream)
-    //         window.localStream.getTracks().forEach(track => {
-    //             connections[id].addTrack(track, window.localStream);
-    //         });
+            // Get a real microphone track if audio is enabled
+            let micTrack = null;
 
+            if (audio && audioAvailable) {
+                const micStream = await navigator.mediaDevices.getUserMedia({
+                    audio: true
+                });
 
-    //         connections[id].createOffer().then((description) => {
-    //             connections[id].setLocalDescription(description)
-    //                 .then(() => {
-    //                     socketRef.current.emit('signal', id, JSON.stringify({ 'sdp': connections[id].localDescription }))
-    //                 })
-    //                 .catch(e => console.log(e))
-    //         })
-    //     }
+                micTrack = micStream.getAudioTracks()[0];
+            }
 
-    //     stream.getTracks().forEach(track => track.onended = () => {
-    //         setScreen(false)
+            micTrackRef.current = micTrack;
 
-    //         try {
-    //             let tracks = localVideoRef.current.srcObject.getTracks()
-    //             tracks.forEach(track => track.stop())
-    //         } catch (e) { console.log(e) }
+            const tabAudioTrack = stream.getAudioTracks()[0] || null;
 
-    //         let blackSilence = (...args) => new MediaStream([black(...args), silence()])
-    //         window.localStream = blackSilence()
-    //         localVideoRef.current.srcObject = window.localStream
+            // Mix microphone + shared tab audio
+            const mixedAudioTrack = await createAudioMixer(
+                micTrack,
+                tabAudioTrack
+            );
 
-    //         getUserMedia()
+            const screenVideoTrack = stream.getVideoTracks()[0];
 
-    //     })
+            const finalStream = new MediaStream([
+                screenVideoTrack,
+                mixedAudioTrack
+            ]);
+
+            window.localStream = finalStream;
+
+            localVideoRef.current.srcObject = finalStream;
+
+            replaceTrackForPeers(finalStream);
+
+            socketRef.current?.emit("screen-status", true);
+
+            screenVideoTrack.onended = () => {
+                setScreen(false);
+            };
+
+        } catch (error) {
+            console.error("Screen sharing audio error:", error);
+
+            stream.getTracks().forEach(track => track.stop());
+
+            if (audioContextRef.current) {
+                await audioContextRef.current.close();
+            }
+
+            screenStreamRef.current = null;
+            micTrackRef.current = null;
+            audioContextRef.current = null;
+            micGainRef.current = null;
+            mixedAudioTrackRef.current = null;
+
+            setScreen(false);
+        }
+    };
+    // let stopScreenShare = async () => {
+    //     socketRef.current?.emit("screen-status", false);
+    // try { window.localStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+
+    // try {
+    //      const camStream = (video || audio)
+    //         ? await navigator.mediaDevices.getUserMedia({ video, audio })
+    //         : new MediaStream();
+
+    //     const tracks = [...camStream.getTracks()];
+    //     if (camStream.getVideoTracks().length === 0) tracks.push(black());
+    //     if (camStream.getAudioTracks().length === 0) tracks.push(silence());
+    //     const finalStream = new MediaStream(tracks);
+    //     window.localStream = finalStream;
+    //     localVideoRef.current.srcObject = finalStream;
+    //     replaceTrackForPeers(finalStream);
+    // } catch (e) {
+    //     // no camera: send black + silence
+    //     const blackSilence = new MediaStream([black(), silence()]);
+    //     window.localStream = blackSilence;
+    //     localVideoRef.current.srcObject = blackSilence;
+    //     replaceTrackForPeers(blackSilence);
     // }
-let getDisplayMediaSuccess = (stream) => {
-    const mic = window.localStream?.getAudioTracks()[0];
-    window.localStream?.getVideoTracks().forEach((t) => t.stop());
+    // };
+    const stopScreenShare = async () => {
+    socketRef.current?.emit("screen-status", false);
 
-    const finalStream = new MediaStream([stream.getVideoTracks()[0], mic || silence()]);
-    window.localStream = finalStream;
-    localVideoRef.current.srcObject = finalStream;
-    replaceTrackForPeers(finalStream);
-    socketRef.current.emit("screen-status", true);
+    // Stop outgoing stream
+    window.localStream?.getTracks().forEach(track => track.stop());
 
-    // socketRef.current.emit("screen-status", false);
+    // Close audio mixer
+    if (audioContextRef.current) {
+        await audioContextRef.current.close();
+    }
 
-    stream.getVideoTracks()[0].onended = () => setScreen(false);
-};
-    let stopScreenShare = async () => {
-        socketRef.current?.emit("screen-status", false);
-    try { window.localStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    // Stop original microphone
+    micTrackRef.current?.stop();
+
+    // Stop screen and tab audio capture
+    screenStreamRef.current?.getTracks().forEach(track => {
+        track.stop();
+    });
+
+    // Clear references
+    micTrackRef.current = null;
+    screenStreamRef.current = null;
+    audioContextRef.current = null;
+    micGainRef.current = null;
+    mixedAudioTrackRef.current = null;
 
     try {
-         const camStream = (video || audio)
-            ? await navigator.mediaDevices.getUserMedia({ video, audio })
+        const camStream = (video || audio)
+            ? await navigator.mediaDevices.getUserMedia({
+                video: video ? { facingMode: facing } : false,
+                audio: audio
+            })
             : new MediaStream();
 
         const tracks = [...camStream.getTracks()];
-        if (camStream.getVideoTracks().length === 0) tracks.push(black());
-        if (camStream.getAudioTracks().length === 0) tracks.push(silence());
+
+        if (!camStream.getVideoTracks().length) {
+            tracks.push(black());
+        }
+
+        if (!camStream.getAudioTracks().length) {
+            tracks.push(silence());
+        }
+
         const finalStream = new MediaStream(tracks);
+
         window.localStream = finalStream;
         localVideoRef.current.srcObject = finalStream;
+
         replaceTrackForPeers(finalStream);
-    } catch (e) {
-        // no camera: send black + silence
-        const blackSilence = new MediaStream([black(), silence()]);
-        window.localStream = blackSilence;
-        localVideoRef.current.srcObject = blackSilence;
-        replaceTrackForPeers(blackSilence);
+
+    } catch (error) {
+        console.error("Could not restore camera/mic:", error);
+
+        const fallbackStream = new MediaStream([
+            black(),
+            silence()
+        ]);
+
+        window.localStream = fallbackStream;
+        localVideoRef.current.srcObject = fallbackStream;
+
+        replaceTrackForPeers(fallbackStream);
     }
 };
-const flipCamera = async () => {
-    const next = facing === "user" ? "environment" : "user";
-    const old = window.localStream.getVideoTracks()[0];
-    old.stop(); // kai phones ek time pe ek hi camera chalate hain
+    const flipCamera = async () => {
+        const next = facing === "user" ? "environment" : "user";
+        const old = window.localStream.getVideoTracks()[0];
+        old.stop(); // kai phones ek time pe ek hi camera chalate hain
 
-    const open = async (mode) =>
-        (await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } }))
-            .getVideoTracks()[0];
+        const open = async (mode) =>
+            (await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } }))
+                .getVideoTracks()[0];
 
     let track;
     try {
@@ -356,16 +428,16 @@ const flipCamera = async () => {
         track = await open(facing); // fail hua to purana camera wapas
     }
 
-    window.localStream.removeTrack(old);
-    window.localStream.addTrack(track);
-    localVideoRef.current.srcObject = window.localStream;
-    replaceTrackForPeers(window.localStream);
-};
+        window.localStream.removeTrack(old);
+        window.localStream.addTrack(track);
+        localVideoRef.current.srcObject = window.localStream;
+        replaceTrackForPeers(window.localStream);
+    };
 
-useEffect(() => {
-    getPermissions();
-    return () => window.localStream?.getTracks().forEach((t) => t.stop());
-}, []);
+    useEffect(() => {
+        getPermissions();
+        return () => window.localStream?.getTracks().forEach((t) => t.stop());
+    }, []);
 
     useEffect(() => {
          if (screen) return; 
@@ -398,6 +470,52 @@ useEffect(() => {
             }
         }
     }
+const createAudioMixer = async (micTrack, tabTrack) => {
+    const audioContext = new AudioContext();
+
+    await audioContext.resume();
+
+    const destination = audioContext.createMediaStreamDestination();
+
+    let micGain = null;
+
+    // Microphone
+    if (micTrack) {
+        const micSource = audioContext.createMediaStreamSource(
+            new MediaStream([micTrack])
+        );
+
+        micGain = audioContext.createGain();
+
+        micGain.gain.value = audio ? 1 : 0;
+
+        micSource.connect(micGain);
+        micGain.connect(destination);
+    }
+
+    // Shared browser tab audio
+    if (tabTrack) {
+        const tabSource = audioContext.createMediaStreamSource(
+            new MediaStream([tabTrack])
+        );
+
+        const tabGain = audioContext.createGain();
+
+        tabGain.gain.value = 1;
+
+        tabSource.connect(tabGain);
+        tabGain.connect(destination);
+    }
+
+    audioContextRef.current = audioContext;
+    micGainRef.current = micGain;
+
+    const mixedTrack = destination.stream.getAudioTracks()[0];
+
+    mixedAudioTrackRef.current = mixedTrack;
+
+    return mixedTrack;
+};
 
     const connectToSocket = () => {
       socketRef.current = io.connect(serverUrl, { secure: false });
@@ -408,14 +526,20 @@ useEffect(() => {
         }));
       });
       socketRef.current.on("screen-status", (id, isOn) =>
-    setSharing((prev) => ({ ...prev, [id]: isOn })));
+        setSharing((prev) => ({ ...prev, [id]: isOn })));
       socketRef.current.on("signal", gotMessageFromServer);
-
+    socketRef.current.on("audio-status", (id, isOn) => {
+        setAudioStatus(prev => ({
+            ...prev,
+            [id]: isOn
+        }));
+    });
       socketRef.current.on("chat-message", addMessage);
       socketRef.current.on("connect", () => {
         socketRef.current.emit("join_call", window.location.href, username);
         socketIdRef.current = socketRef.current.id;
         socketRef.current.emit("camera-status", videoAvailable && joinVideo);
+        socketRef.current.emit("audio-status",audioAvailable && joinAudio);
         socketRef.current.on("user-left", (id) => {
           try {
             connections[id]?.close();
@@ -446,61 +570,6 @@ useEffect(() => {
                 );
               }
             };
-
-            // connections[socketListId].onaddstream =  (event) => {
-
-            //     console.log("BEFORE:", videoRef.current);
-            //     console.log("FINDING ID: ", socketListId);
-
-            //     let videoExists = videoRef.current.find(video => video.socketId === socketListId);
-
-            //     if(videoExists) {
-            //         console.log("FOUND EXISTING");
-
-            //         setVideos(videos => {
-            //             const updateVideos = videos.map(video =>
-            //                 video.socketId === socketListId ? { ...video, stream: event.stream } : video
-            //             );
-            //             videoRef.current = updateVideos;
-            //             return updateVideos;
-            //         });
-            //     } else {
-            //         console.log("CREATING NEW");
-
-            //         let newVideo = {socketId: socketListId, stream: event.stream, autoPlay: true, playsInline: true};
-            //         setVideos(videos => {
-            //             const updatedVideos = [...videos, newVideo];
-            //             videoRef.current = updatedVideos;
-            //             return updatedVideos;
-            //         });
-            //     }
-            // };
-
-            //                     connections[socketListId].ontrack = (event) => {
-            //     let videoExists = videoRef.current.find(video => video.socketId === socketListId);
-
-            //     if (videoExists) {
-            //         setVideos(videos => {
-            //             const updateVideos = videos.map(video =>
-            //                 video.socketId === socketListId ? { ...video, stream: event.streams[0] } : video
-            //             );
-            //             videoRef.current = updateVideos;
-            //             return updateVideos;
-            //         });
-            //     } else {
-            //         let newVideo = {
-            //             socketId: socketListId,
-            //             stream: event.streams[0],  // ← event.streams[0] not event.stream
-            //             autoPlay: true,
-            //             playsInline: true
-            //         };
-            //         setVideos(videos => {
-            //             const updatedVideos = [...videos, newVideo];
-            //             videoRef.current = updatedVideos;
-            //             return updatedVideos;
-            //         });
-            //     }
-            // }
             connections[socketListId].ontrack = (event) => {
               const stream = event.streams[0];
               if (!stream) return;
@@ -540,13 +609,6 @@ useEffect(() => {
           if (id === socketIdRef.current) {
             for (let id2 in connections) {
               if (id2 === socketIdRef.current) continue;
-
-              // try {
-              //     // connections[id2].addStream(window.localStream);
-              //     window.localStream.getTracks().forEach(track => {
-              //         connections[id2].addTrack(track, window.localStream);
-              //     });
-              // } catch (e) {}
               connections[id2].createOffer().then((description) => {
                 connections[id2]
                   .setLocalDescription(description)
@@ -581,24 +643,40 @@ useEffect(() => {
          socketRef.current?.emit("camera-status", next);
     }
 
-    // let handleAudio = () => {
-    //     setAudio(!audio);
-    // }
-    let handleAudio = async () => {
-        const next = !audio;
-        setAudio(next);
-        if (!screen) return;   // normal call: your existing code handles it
+    // let handleAudio = async () => {
+    //     const next = !audio;
+    //     setAudio(next);
+    //     if (!screen) return;   // normal call: your existing code handles it
 
-        // while sharing: swap in a real mic (unmute) or silence (mute)
-        const track = next
-            ? (await navigator.mediaDevices.getUserMedia({ audio: true })).getAudioTracks()[0]
-            : silence();
-        const old = window.localStream.getAudioTracks()[0];
-        old.stop();
-        window.localStream.removeTrack(old);
-        window.localStream.addTrack(track);
-        replaceTrackForPeers(window.localStream);
-    };
+    //     // while sharing: swap in a real mic (unmute) or silence (mute)
+    //     const track = next
+    //         ? (await navigator.mediaDevices.getUserMedia({ audio: true })).getAudioTracks()[0]
+    //         : silence();
+    //     const old = window.localStream.getAudioTracks()[0];
+    //     old.stop();
+    //     window.localStream.removeTrack(old);
+    //     window.localStream.addTrack(track);
+    //     replaceTrackForPeers(window.localStream);
+    // };
+
+const handleAudio = () => {
+    const next = !audio;
+
+    setAudio(next);
+
+    // Inform other participants
+    socketRef.current?.emit("audio-status", next);
+
+    if (screen) {
+        // Mute/unmute only microphone.
+        // Shared tab audio continues playing.
+        if (micGainRef.current) {
+            micGainRef.current.gain.value = next ? 1 : 0;
+        }
+
+        return;
+    }
+};
 
     let handleScreen = () => {
         setScreen(!screen)
@@ -609,16 +687,6 @@ useEffect(() => {
         socketRef.current.emit("chat-message", message, username);
         setMessage("");
     }
-    // let addMessage = (sender, data, socketIdSender) => {
-    //     setMessages((prevMessages) => [
-    //         ...prevMessages,
-    //         {sender: sender,data: data}
-    //     ]);
-
-    //     if(socketIdSender !== socketIdRef.current && !showModalRef.current) { 
-    //         setNewMessage((prevCount) => prevCount + 1);
-    //     }
-    // }
     let addMessage = (sender, data, socketIdSender) => {
         setMessages((prev) => [...prev, { sender, data, mine: socketIdSender === socketIdRef.current }]);
 
@@ -627,24 +695,63 @@ useEffect(() => {
         }
     }
 
-    let handleEndCall = () => {
-        try{
-            let tracks = localVideoRef.current.srcObject.getTracks();
-            tracks.forEach((track) => track.stop());
+    const handleEndCall = async () => {
+        try {
+            // Stop tracks in the current outgoing stream
+            localVideoRef.current?.srcObject
+                ?.getTracks()
+                .forEach((track) => track.stop());
+
+            // Stop original microphone track
+            micTrackRef.current?.stop();
+
+            // Stop original screen and tab-audio tracks
+            screenStreamRef.current
+                ?.getTracks()
+                .forEach((track) => track.stop());
+
+            // Close audio mixer
+            if (audioContextRef.current) {
+                await audioContextRef.current.close();
+            }
+
         } catch (e) {
-            console.log(e);
+            console.error("Error stopping media tracks:", e);
+        } finally {
+            // Clear mixer references
+            micTrackRef.current = null;
+            screenStreamRef.current = null;
+            audioContextRef.current = null;
+            micGainRef.current = null;
+            mixedAudioTrackRef.current = null;
+
+            // Disconnect socket
+            try {
+                socketRef.current?.disconnect();
+            } catch (e) {
+                console.error("Socket disconnect error:", e);
+            }
+
+            // Close peer connections
+            Object.values(connections).forEach((connection) => {
+                try {
+                    connection.close();
+                } catch (e) {
+                    console.error(e);
+                }
+            });
+
+            connections = {};
+            videoRef.current = [];
+            window.localStream = null;
+
+            // Navigate
+            if (localStorage.getItem("token")) {
+                routeTo("/home");
+            } else {
+                routeTo("/");
+            }
         }
-        try { socketRef.current?.disconnect(); } catch (e) {}
-        Object.values(connections).forEach((c) => { try { c.close(); } catch (e) {} });
-        connections = {};
-        videoRef.current = [];
-        window.localStream = null;
-        if(localStorage.getItem("token")) {
-            routeTo("/home");
-        } else{
-            routeTo("/");
-        }
-       
     };
 
     const copyLink = async () => {
@@ -661,7 +768,7 @@ useEffect(() => {
     let getDisplayMedia = () => {
         if (screen) {
             if(navigator.mediaDevices.getDisplayMedia) {
-                navigator.mediaDevices.getDisplayMedia({ video: true , audio: false })
+                navigator.mediaDevices.getDisplayMedia({ video: true , audio: true })
                 // socketRef.current?.emit("screen-status", false);
                 .then(getDisplayMediaSuccess)
                 .then((stream) => {})
@@ -890,6 +997,17 @@ useEffect(() => {
             </div>
         )}
          <span className={styles.tileName}>{names[v.socketId] || "Guest"}</span>
+         <div className={styles.tileInfo}>
+        <span className={styles.tileName}>
+            {names[v.socketId] || "Guest"}
+        </span>
+
+    {audioStatus[v.socketId] === false && (
+        <div className={styles.mutedIndicator}>
+            <MicOffIcon />
+        </div>
+    )}
+</div>
         </div>
     ))}
 </div>

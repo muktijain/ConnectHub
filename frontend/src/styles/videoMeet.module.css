@@ -420,6 +420,34 @@ button.pill:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.tileInfo {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    z-index: 3;
+}
+.mutedIndicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 32px;
+    height: 32px;
+
+    color: white;
+    background: #e5484d;
+    border-radius: 50%;
+}
+
+.mutedIndicator svg {
+    font-size: 18px;
+}
 .conferenceView.presenting {
   grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
   grid-template-rows: minmax(0, 1fr);
