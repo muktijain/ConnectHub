@@ -11,7 +11,7 @@ const audioStates = {};
 const callDuration = {};
 
 const allowedOrigins = [
-    "https://connecthub-1rma.onrender.com",
+    "https://connecthubb-1rma.onrender.com",
 ];
 
 export const connectToSocket = (server) => {
