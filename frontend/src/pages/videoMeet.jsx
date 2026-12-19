@@ -1062,7 +1062,6 @@ const handleAudio = () => {
                 <AccountCircleIcon />
             </div>
         )}
-         <span className={styles.tileName}>{names[v.socketId] || "Guest"}</span>
          <div className={styles.tileInfo}>
         <span className={styles.tileName}>
             {names[v.socketId] || "Guest"}
