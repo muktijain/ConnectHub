@@ -114,12 +114,26 @@ background-color: #f4f7fc;
 .history-date-time {
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: 2px;
-    font-size: 15px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--slate);
 }
-
+.history-duration {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--blue-tint);
+  color: var(--blue-dark);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 /* ---------- Actions ---------- */
 
 .history-actions {
@@ -265,18 +279,44 @@ background-color: #f4f7fc;
     gap: 14px;
   }
 
+  /* two columns: info on the left, date/time + copy on the right */
   .history-item {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "main date"
+      "main copy";
+    column-gap: 12px;
+    row-gap: 8px;
+    align-items: start;
   }
 
+  /* let the date and button join the card's grid directly */
   .history-actions {
-    justify-content: space-between;
+    display: contents;
   }
 
-  .history-actions .history-btn {
-    flex: 1;
+  .history-item-main {
+    grid-area: main;
+    width: 100%;
+  }
+
+  .history-date-time {
+    grid-area: date;
+    align-items: flex-end;
+    text-align: right;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+
+  .history-icon-btn {
+    grid-area: copy;
+    justify-self: end;
+    align-self: end;
+  }
+
+  .history-duration {
+    margin-top: 8px;
   }
 }
 

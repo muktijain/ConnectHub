@@ -2,10 +2,11 @@ import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faClockRotateLeft,
+  faClock,
   faVideo,
   faCopy,
   faCheck,
+  faClockRotateLeft
 } from "@fortawesome/free-solid-svg-icons";
 import withAuth from "../utils/withAuth";
 import Navbar from "../components/navbar";
@@ -53,6 +54,18 @@ const formatTime = (dateString) => {
     minute: "2-digit",
     hour12: true
   });
+};
+
+   const formatDuration = (seconds) => {
+  const total = Number(seconds) || 0;
+
+  const hr = Math.floor(total / 3600);
+  const min = Math.floor((total % 3600) / 60);
+  const sec = total % 60;
+
+  if (hr) return `${hr}h ${min}min`;
+  if (min) return `${min}min ${sec}sec`;
+  return `${sec}sec`;
 };
 const sortedMeetings = [...meetings].sort(
   (a, b) => new Date(b.date) - new Date(a.date)
@@ -116,6 +129,12 @@ const sortedMeetings = [...meetings].sort(
                   <span className="history-name">{m.meetingName || "Untitled meeting"}</span>
                   <span className="history-code">{m.meetingCode}</span>
                   {/* <span className="history-date-time"></span> */}
+                     {formatDuration(m.duration) && (
+                      <span className="history-duration">
+                        <FontAwesomeIcon icon={faClock} />
+                        {formatDuration(m.duration)}
+                      </span>
+                    )}
                 </div>
                 <div className="history-actions">
                     <div className="history-date-time">

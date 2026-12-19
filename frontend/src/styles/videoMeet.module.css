@@ -152,7 +152,21 @@ button.pill {
 button.pill:hover {
   background: rgba(8, 16, 34, 0.9);
 }
+.timer {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  min-width: 92px;
+  justify-content: center;
+}
 
+.liveDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6);
+  animation: livePulse 2s infinite;
+}
 .conferenceView {
   position: absolute;
   inset: 0;
@@ -367,6 +381,9 @@ button.pill:hover {
 }
 
 @media (max-width: 600px) {
+    .topBar { right: 16px; flex-wrap: wrap; }
+  .pill { padding: 6px 10px; font-size: 12px; }
+
     .localVideoWrapper {
         width: 110px;
         bottom: 96px;
@@ -466,4 +483,12 @@ button.pill:hover {
 @media (orientation: landscape) and (max-height: 500px) {
   .conferenceView { padding: 56px 8px 76px; }
   .localVideoWrapper { width: 90px; bottom: 80px; }
+}
+@keyframes livePulse {
+  70%  { box-shadow: 0 0 0 7px rgba(74, 222, 128, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liveDot { animation: none; }
 }

@@ -18,6 +18,11 @@ const meetingSchema = new mongoose.Schema({
         type: Date,
         default: Date.now,
         required: true,
+    },
+    duration: {
+        type: Number,
+        default: 0,
+        required: true,
     }
 
 });

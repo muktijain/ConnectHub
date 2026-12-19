@@ -65,12 +65,13 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    const addToUserHistory = async (meetingCode, meetingName) => {
+    const addToUserHistory = async (meetingCode, meetingName, duration) => {
         try {
             let request = await client.post("/add_to_activity", {
                 token: localStorage.getItem("token"),
                 meeting_code: meetingCode,
                 meeting_name: meetingName,
+                duration: duration
             });
             return request
         } catch (error) {

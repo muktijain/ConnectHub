@@ -95,7 +95,7 @@ const getUserHistory = async (req, res) => {
 
 
 const addToHistory = async (req, res) => {
-  const {token, meeting_code, meeting_name} = req.body;
+  const {token, meeting_code, meeting_name, duration} = req.body;
   console.log("Body received:", req.body);
   if(!token || !meeting_code) {
     return res.status(httpStatus.BAD_REQUEST).json({ message: "Credentials are required !" });
@@ -106,14 +106,20 @@ const addToHistory = async (req, res) => {
     if (!user) {
       return res.status(httpStatus.NOT_FOUND).json({ message: "User not found !" });
     }
+    const durationInSeconds = Math.max(
+            0,
+            Math.floor(Number(duration) || 0)
+        );
     await Meeting.updateOne(
+
     {
         userId: user.username,
         meetingCode: meeting_code
     },
     {
         $set: {
-            meetingName: meeting_name
+            meetingName: meeting_name,
+            duration: durationInSeconds
         },
         $setOnInsert: {
             date: new Date()

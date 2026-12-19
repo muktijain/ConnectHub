@@ -87,12 +87,16 @@ export default function VideoMeet() {
     const audioContextRef = useRef(null);
     const micGainRef = useRef(null);
     const mixedAudioTrackRef = useRef(null);
+    const callStartTimeRef = useRef(null);
+    const timerIntervalRef = useRef(null);
+    const [callDuration, setCallDuration] = useState(0);
 
     const cols = videos.length <= 1 ? 1 : videos.length <= 4 ? 2 : 3;
     const location = useLocation();
     const presenterId = videos.find((v) => sharing[v.socketId])?.socketId;
     const getPermissions = async () => {
     //   setScreenAvailable(!!navigator.mediaDevices?.getDisplayMedia);
+    
 
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
@@ -179,7 +183,7 @@ export default function VideoMeet() {
         setAskForUsername(false);
         getMedia();
 
-        console.log("connect chala, token:", !!localStorage.getItem("token"));
+        console.log("connect, token:", !!localStorage.getItem("token"));
 
         if (localStorage.getItem("token")) {
             const code = decodeURIComponent(window.location.pathname.split("/")[1]);
@@ -225,7 +229,7 @@ export default function VideoMeet() {
 
     const replaceTrackForPeers = (stream) => {
         for (let id in connections) {
-            if (id === socketIdRef.current) continue;
+            if (id === socketIdRef.current) return;
 
             const senders = connections[id].getSenders();
             stream.getTracks().forEach(newTrack => {
@@ -240,7 +244,7 @@ export default function VideoMeet() {
     };
 
     let getUserMedia = () => {
-        if (video && videoAvailable || audio && audioAvailable) {
+        if ((video && videoAvailable) || (audio && audioAvailable)) {
             navigator.mediaDevices.getUserMedia({ video : video  && { facingMode: facing }, audio : audio })
             .then((stream) => getUserMediaSuccess(stream)) 
             .then((stream) => {})
@@ -433,11 +437,39 @@ export default function VideoMeet() {
         localVideoRef.current.srcObject = window.localStream;
         replaceTrackForPeers(window.localStream);
     };
+ 
+    const formatDuration = (seconds) => {
+        const hrs = Math.floor(seconds / 3600);
+        const mins = Math.floor((seconds % 3600) / 60);
+        const secs = seconds % 60;
+
+        return [hrs, mins, secs]
+            .map((value) => String(value).padStart(2, "0"))
+            .join(":");
+    };
 
     useEffect(() => {
         getPermissions();
         return () => window.localStream?.getTracks().forEach((t) => t.stop());
     }, []);
+    useEffect(() => {
+        if (askForUsername) return;           // still in lobby
+
+        callStartTimeRef.current = Date.now();
+        setCallDuration(0);
+
+        timerIntervalRef.current = setInterval(() => {
+            setCallDuration(
+            Math.floor((Date.now() - callStartTimeRef.current) / 1000)
+            );
+        }, 1000);
+
+        return () => {
+            clearInterval(timerIntervalRef.current);
+            timerIntervalRef.current = null;
+            callStartTimeRef.current = null;
+        };
+        }, [askForUsername]);
 
     useEffect(() => {
          if (screen) return; 
@@ -536,6 +568,7 @@ const createAudioMixer = async (micTrack, tabTrack) => {
     });
       socketRef.current.on("chat-message", addMessage);
       socketRef.current.on("connect", () => {
+        
         socketRef.current.emit("join_call", window.location.href, username);
         socketIdRef.current = socketRef.current.id;
         socketRef.current.emit("camera-status", videoAvailable && joinVideo);
@@ -696,7 +729,31 @@ const handleAudio = () => {
     }
 
     const handleEndCall = async () => {
+        // Save final meeting duration before ending the call
+    if (localStorage.getItem("token")) {
+        const durationInSeconds = callStartTimeRef.current
+        ? Math.floor((Date.now() - callStartTimeRef.current) / 1000)
+        : 0;
+
+        const code = decodeURIComponent(
+            window.location.pathname.split("/")[1]
+        );
         try {
+            await addToUserHistory(
+                code,
+                location.state?.meetingName || "Untitled meeting",
+                durationInSeconds
+            );
+
+            console.log("Meeting duration saved:", durationInSeconds);
+        } catch (error) {
+            console.error("Could not save meeting duration:", error);
+        }
+    }
+
+
+        try {
+     
             // Stop tracks in the current outgoing stream
             localVideoRef.current?.srcObject
                 ?.getTracks()
@@ -724,7 +781,10 @@ const handleAudio = () => {
             audioContextRef.current = null;
             micGainRef.current = null;
             mixedAudioTrackRef.current = null;
-
+            if (timerIntervalRef.current) {
+                clearInterval(timerIntervalRef.current);
+                timerIntervalRef.current = null;
+            }   
             // Disconnect socket
             try {
                 socketRef.current?.disconnect();
@@ -779,7 +839,7 @@ const handleAudio = () => {
     }
 
     useEffect(() => {
-        if (screen == undefined) return;
+        if (screen === undefined) return;
         if (screen) {
             getDisplayMedia();
         } else{
@@ -863,6 +923,12 @@ const handleAudio = () => {
                 <span className={styles.pill}>
                     <PeopleIcon sx={{ fontSize: 18 }} /> {videos.length + 1} in this meeting
                 </span>
+                
+                <span className={`${styles.pill} ${styles.timer}`}>
+                    <span className={styles.liveDot} />
+                    {formatDuration(callDuration)}
+                </span>
+
                 <button type="button" className={styles.pill} onClick={copyLink}>
                     <ContentCopyIcon sx={{ fontSize: 16 }} /> {copied ? "Copied!" : "Copy link"}
                 </button>

@@ -8,12 +8,17 @@ const cameraStates = {};
 const names = {};
 const screenStates = {};
 const audioStates = {};
+const callDuration = {};
+
+const allowedOrigins = [
+    "https://connecthub-1rma.onrender.com",
+];
 
 export const connectToSocket = (server) => {
-    const io = new Server(server , {
-        cors : {
-            origin: "https://connecthubb-1rma.onrender.com", 
-            methods: ["GET", "POST"] ,
+    const io = new Server(server, {
+        cors: {
+            origin: allowedOrigins,
+            methods: ["GET", "POST"],
             allowedHeaders: ["*"],
             credentials: true
         }
@@ -28,7 +33,9 @@ export const connectToSocket = (server) => {
                 connections[path] = [];
             }
             
-            connections[path].push(socket.id);    //Register this client in the room
+            if (!connections[path].includes(socket.id)) {
+                connections[path].push(socket.id);  //Register this client in the room
+            }   
             timeOnline [socket.id] = new Date();  //Record join time for later diffing
 
             const roomNames = Object.fromEntries(
@@ -50,6 +57,17 @@ export const connectToSocket = (server) => {
                     io.to(socket.id).emit("camera-status", participantId, isOn);
                 }
             }
+                // Create audio status storage for this room
+            if (!audioStates[path]) {
+                audioStates[path] = {};
+            }
+
+            // Send existing participants' microphone statuses to the new user
+            for (const [participantId, isOn] of Object.entries(audioStates[path])) {
+                if (participantId !== socket.id) {
+                    io.to(socket.id).emit("audio-status", participantId, isOn);
+                }
+            }
             // Create screen status storage for this room
             if (!screenStates[path]) {
                 screenStates[path] = {};
@@ -68,6 +86,7 @@ export const connectToSocket = (server) => {
                     );
                 }
         }
+        callDuration[path] = callDuration[path] || 0; // Initialize call duration for this room if not already set
         });
 
 
@@ -122,17 +141,7 @@ export const connectToSocket = (server) => {
         }
     });
 });
-    // Create audio status storage for this room
-    if (!audioStates[path]) {
-        audioStates[path] = {};
-    }
 
-    // Send existing participants' microphone statuses to the new user
-    for (const [participantId, isOn] of Object.entries(audioStates[path])) {
-        if (participantId !== socket.id) {
-            io.to(socket.id).emit("audio-status", participantId, isOn);
-        }
-    }
     socket.on("screen-status", (isOn) => {
         const room = Object.keys(connections).find(r => connections[r].includes(socket.id));
         if (!room) return;
@@ -172,49 +181,42 @@ export const connectToSocket = (server) => {
 
         // Fired automatically when a client's connection drops.
         // Removes the client from its room and notifies remaining peers.
+       
         socket.on("disconnect", () => {
             delete names[socket.id];
-            // Calculate how long this client was connected (in milliseconds)
-            var diffTime = Math.abs(timeOnline[socket.id] - new Date()); //calculate the time difference between the time the client joined the room and the time the client disconnected
-            
-            var key 
 
-            //Deep-clone entries to avoid mutating the object while iterating it
-            for( const [k, v] of JSON.parse(JSON.stringify(Object.entries(connections)))){ //find the room key that the disconnected client is in
-                
-                for(let a = 0; a < v.length; a++){
-                    if(v[a] === socket.id){
-                        key = k; // This is the room the disconnected client was in
-                        
-                         // Tell every remaining client in the room that this user left
-                        for( let a = 0; a < connections[key].length; ++a){
-                            io.to(connections[key][a]).emit("user-left", socket.id); //send a "user-left" event to all clients in the same room, along with the socket ID of the disconnected client and the time difference calculated earlier
-                        }
+            for (const room of Object.keys(connections)) {
 
-                        // Remove the disconnected client from the room's array
-                        var index = connections[key].indexOf(socket.id); //find the index of the disconnected client in the room's connections array
+                const index = connections[room].indexOf(socket.id);
 
-                        connections[key].splice(index, 1);
-                        if (cameraStates[key]) {
-                            delete cameraStates[key][socket.id];
-                        }
-                        if (audioStates[key]) {
-                            delete audioStates[key][socket.id];
-                        }
-                        if (screenStates[key]) {
-                            delete screenStates[key][socket.id];
-                        }
-                        // If the room is now empty, clean up  storage objects
-                        if (connections[key].length === 0) {
-                            delete connections[key];
-                            delete messages[key];
-                            delete cameraStates[key];
-                            delete audioStates[key];
-                            delete screenStates[key];
-                        }
-                    }
+                if (index === -1) continue;
+
+                // Remove participant
+                connections[room].splice(index, 1);
+
+                // Notify remaining participants
+                connections[room].forEach(participantId => {
+                    io.to(participantId).emit("user-left", socket.id);
+                });
+
+                // Remove participant states
+                delete cameraStates[room]?.[socket.id];
+                delete audioStates[room]?.[socket.id];
+                delete screenStates[room]?.[socket.id];
+
+                // Clean empty rooms
+                if (connections[room].length === 0) {
+                    delete connections[room];
+                    delete messages[room];
+                    delete cameraStates[room];
+                    delete audioStates[room];
+                    delete screenStates[room];
+                }
+
+                break;
             }
-        }
+
+            delete timeOnline[socket.id];
         });
         });
 
