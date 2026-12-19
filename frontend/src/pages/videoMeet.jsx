@@ -38,6 +38,8 @@ const ctrl = (off) => ({
   bgcolor: off ? "#E5484D" : "rgba(255,255,255,0.14)",
   "&:hover": { bgcolor: off ? "#D13A3F" : "rgba(255,255,255,0.24)" }
 });
+const getRoomCode = () =>
+  decodeURIComponent(window.location.pathname.split("/")[1] || "").trim();
 
 export default function VideoMeet() {
     const {addToUserHistory} = useContext(AuthContext);
@@ -74,7 +76,7 @@ export default function VideoMeet() {
     let [username, setUsername] = useState("");
     let [copied, setCopied] = useState(false);
     const videoRef = useRef([]);
-
+const [codeCopied, setCodeCopied] = useState(false);
     let [videos, setVideos] = useState([]);
     let [permError, setPermError] = useState("");
     let [joinVideo, setJoinVideo] = useState(true);
@@ -186,7 +188,8 @@ export default function VideoMeet() {
         console.log("connect, token:", !!localStorage.getItem("token"));
 
         if (localStorage.getItem("token")) {
-            const code = decodeURIComponent(window.location.pathname.split("/")[1]);
+            const code = getRoomCode();
+            // const code = decodeURIComponent(window.location.pathname.split("/")[1]);
             addToUserHistory(code, location.state?.meetingName)
                 .then(() => console.log("History saved:", code))
                 .catch((e) => console.log("History error:", e.message));
@@ -229,7 +232,7 @@ export default function VideoMeet() {
 
     const replaceTrackForPeers = (stream) => {
         for (let id in connections) {
-            if (id === socketIdRef.current) return;
+            if (id === socketIdRef.current) continue;
 
             const senders = connections[id].getSenders();
             stream.getTracks().forEach(newTrack => {
@@ -447,7 +450,13 @@ export default function VideoMeet() {
             .map((value) => String(value).padStart(2, "0"))
             .join(":");
     };
-
+const copyCode = async () => {
+    try {
+        await navigator.clipboard.writeText(getRoomCode());
+        setCodeCopied(true);
+        setTimeout(() => setCodeCopied(false), 2000);
+    } catch (e) { console.log(e); }
+};
     useEffect(() => {
         getPermissions();
         return () => window.localStream?.getTracks().forEach((t) => t.stop());
@@ -568,9 +577,10 @@ const createAudioMixer = async (micTrack, tabTrack) => {
     });
       socketRef.current.on("chat-message", addMessage);
       socketRef.current.on("connect", () => {
-        
-        socketRef.current.emit("join_call", window.location.href, username);
-        socketIdRef.current = socketRef.current.id;
+socketIdRef.current = socketRef.current.id;
+socketRef.current.emit("join_call", getRoomCode(), username);
+        // socketRef.current.emit("join_call", window.location.href, username);
+        // socketIdRef.current = socketRef.current.id;
         socketRef.current.emit("camera-status", videoAvailable && joinVideo);
         socketRef.current.emit("audio-status",audioAvailable && joinAudio);
         socketRef.current.on("user-left", (id) => {
@@ -735,9 +745,7 @@ const handleAudio = () => {
         ? Math.floor((Date.now() - callStartTimeRef.current) / 1000)
         : 0;
 
-        const code = decodeURIComponent(
-            window.location.pathname.split("/")[1]
-        );
+        const code = getRoomCode();
         try {
             await addToUserHistory(
                 code,
@@ -918,21 +926,32 @@ const handleAudio = () => {
             </div>
             </div> :
          <div className={styles.meetVideoContainer}>
-            <div className={styles.topBar}>
-                <img src="../../connectHub.png" alt="ConnectHub" className={styles.roomLogo} />
-                <span className={styles.pill}>
-                    <PeopleIcon sx={{ fontSize: 18 }} /> {videos.length + 1} in this meeting
-                </span>
-                
-                <span className={`${styles.pill} ${styles.timer}`}>
-                    <span className={styles.liveDot} />
-                    {formatDuration(callDuration)}
-                </span>
+        <div className={styles.topBar}>
+    <img src="../../connectHub.png" alt="ConnectHub" className={styles.roomLogo} />
 
-                <button type="button" className={styles.pill} onClick={copyLink}>
-                    <ContentCopyIcon sx={{ fontSize: 16 }} /> {copied ? "Copied!" : "Copy link"}
-                </button>
-            </div>
+    <span className={styles.pill} title="Participants">
+        <PeopleIcon sx={{ fontSize: 16 }} />
+        {videos.length + 1}
+        <span className={styles.pillLabel}>in meeting</span>
+    </span>
+
+    <span className={`${styles.pill} ${styles.timer}`} title="Call duration">
+        <span className={styles.liveDot} />
+        {formatDuration(callDuration)}
+    </span>
+
+    <button type="button" className={styles.pill} onClick={copyCode} title="Copy meeting code">
+        <span className={styles.pillLabel}>Code</span>
+        <span className={styles.codeText}>{getRoomCode()}</span>
+        <ContentCopyIcon sx={{ fontSize: 14 }} />
+        {codeCopied && <span className={styles.pillToast}>Copied</span>}
+    </button>
+
+    <button type="button" className={styles.pill} onClick={copyLink} title="Copy invite link">
+        <ContentCopyIcon sx={{ fontSize: 14 }} />
+        {copied ? "Copied!" : "Copy link"}
+    </button>
+</div>
             {showModal ? <div className={styles.chatRoom}>
                 <div className={styles.chatContainer}>
                     <h2 className={styles.chatTitle}>Chat</h2>

@@ -20,7 +20,8 @@ function Home() {
     const {createMeeting} = useContext(AuthContext);
     // const [meetingCode, setMeetingCode] = useState("");
     const [meetingName, setMeetingName] = useState("");
-    
+    const [joinCode, setJoinCode] = useState("");
+
 
 //     const openMeeting = (code) =>
 //         navigate(`/${code}`, { state: { meetingName: meetingName.trim() } });
@@ -34,6 +35,17 @@ const handleMeeting = async () => {
         }
     };
 
+const handleJoin = () => {
+    const raw = joinCode.trim();
+    if (!raw) return;
+
+    // accept a bare code or a pasted full link
+    const code = raw.includes("/")
+        ? raw.split("?")[0].split("#")[0].split("/").filter(Boolean).pop()
+        : raw;
+
+    navigate(`/${encodeURIComponent(code)}`);
+};
     
     return (
       <>
@@ -84,6 +96,30 @@ const handleMeeting = async () => {
                 <FontAwesomeIcon icon={faArrowRight} />
               </button>
             </div>
+
+            <div className="join-divider"><span>or</span></div>
+
+<div className="join-box secondary">
+  <input
+    type="text"
+    placeholder="Enter meeting code"
+    value={joinCode}
+    onChange={(e) => setJoinCode(e.target.value)}
+    onKeyDown={(e) => e.key === "Enter" && handleJoin()}
+  />
+  <button
+    type="button"
+    onClick={handleJoin}
+    disabled={!joinCode.trim()}
+    style={{
+      cursor: joinCode.trim() ? "pointer" : "not-allowed",
+      opacity: joinCode.trim() ? 1 : 0.3,
+    }}
+  >
+    Join Meeting
+    <FontAwesomeIcon icon={faArrowRight} />
+  </button>
+</div>
 
             <div className="home-note">
               <FontAwesomeIcon icon={faLock} />

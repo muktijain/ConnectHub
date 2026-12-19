@@ -121,44 +121,83 @@
   color: #fff;
 }
 
+.roomLogo { height: 3rem; width: auto; align-self: center; margin-right: 4px; }
+
 .topBar {
   position: absolute;
   top: 16px;
   left: 16px;
+  right: 16px;
   z-index: 6;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
-.roomLogo { height: 3rem; width: auto; align-self: center; margin-right: 4px; }
+
 .pill {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 999px;
   background: rgba(8, 16, 34, 0.7);
   backdrop-filter: blur(10px);
   color: #fff;
   font: inherit;
   font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
   cursor: default;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
-button.pill {
-  cursor: pointer;
-}
-
+button.pill { cursor: pointer; }
 button.pill:hover {
-  background: rgba(8, 16, 34, 0.9);
+  background: rgba(8, 16, 34, 0.92);
+  border-color: rgba(255, 255, 255, 0.3);
 }
-.timer {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-  min-width: 92px;
-  justify-content: center;
+button.pill:focus-visible {
+  outline: 2px solid #3478f6;
+  outline-offset: 2px;
 }
 
+.pillLabel { opacity: 0.65; font-weight: 400; }
+
+.codeText {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+
+.pillToast {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #16a36a;
+  font-size: 12px;
+}
+
+.timer {
+  min-width: 88px;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .pill { height: 32px; padding: 0 11px; font-size: 12px; }
+  .pillLabel { display: none; }   /* "2" instead of "2 in meeting" */
+  .codeText { max-width: 70px; }
+}
 .liveDot {
   width: 8px;
   height: 8px;
@@ -381,8 +420,6 @@ button.pill:hover {
 }
 
 @media (max-width: 600px) {
-    .topBar { right: 16px; flex-wrap: wrap; }
-  .pill { padding: 6px 10px; font-size: 12px; }
 
     .localVideoWrapper {
         width: 110px;

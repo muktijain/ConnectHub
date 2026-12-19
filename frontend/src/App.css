@@ -301,7 +301,12 @@ html, body, #root {
     transition: all 0.3s ease;
     white-space: nowrap;
 }
-
+.join-box.secondary button {
+    background: transparent;
+    color: #3478f6;
+    border: 1.5px solid #3478f6;
+}
+.join-box.secondary button:hover { background: #e8efff; }
 .join-box button:hover {
     background: #205fd5;
     transform: translateY(-2px);
@@ -311,8 +316,24 @@ html, body, #root {
 .join-box button:active {
     transform: translateY(0);
 }
+.join-box button:disabled { transform: none; box-shadow: none; }
+.join-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0;
+    color: #062e69;
+    font-size: 13px;
+    font-weight: 600;
+}
 
-
+.join-divider::before,
+.join-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(6, 46, 105, 0.2);
+}
 .home-note {
     display: flex;
     align-items: center;
