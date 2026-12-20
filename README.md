@@ -15,6 +15,8 @@ ConnectHub allows users to create meetings, invite participants through shared l
 - **User Authentication:** Sign up and sign in.
 - **Meeting Management:** Create meetings and view meeting history.
 - **Shareable Meeting Links:** Invite participants using a meeting link.
+- **Join with Meeting Code:** Enter a meeting code on the home page to join a meeting directly, without needing the full link.
+- **Call Duration Timer:** See how long the meeting has been running with a live timer during the call.
 - **Pre-Meeting Preview:** Test camera and microphone before joining.
 - **Real-Time Video & Audio:** Communicate through browser-based video calls.
 - **Screen Sharing:** Share desktop screens with a presentation layout for viewers.
